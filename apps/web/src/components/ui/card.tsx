@@ -16,7 +16,7 @@ export function CardHeader({
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
-  as?: "h2" | "h3";
+  as?: "h2" | "h3" | "h4";
 }) {
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4", className)}>

@@ -28,7 +28,7 @@ export const DEV_TOKEN_TTL_SECONDS = 3600;
 export async function mintDevToken(input: DevLoginInput, env: DevLoginEnv, nowSeconds = Math.floor(Date.now() / 1000)): Promise<string> {
   const secret = env.DEV_AUTH_SECRET;
   if (!secret || secret.length < 16) throw new Error("DEV_AUTH_SECRET is not configured (min 16 chars).");
-  return new SignJWT({ email: input.email, name: input.name })
+  return new SignJWT({ email: input.email, email_verified: true, name: input.name })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(`dev|${input.email}`)
     .setIssuer(env.DEV_AUTH_ISSUER || "agentforge-dev")

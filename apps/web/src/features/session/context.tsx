@@ -16,6 +16,8 @@ export interface SessionValue {
   can: (p: Permission) => boolean;
 }
 
+export const ME_KEY = ["me"] as const;
+
 export const SessionContext = createContext<SessionValue | null>(null);
 
 export function useSession(): SessionValue {

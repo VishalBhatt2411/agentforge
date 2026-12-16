@@ -19,7 +19,7 @@
 | ruff, mypy, types-pyyaml, types-jsonschema | Lint/format and strict typing gate |
 
 ## Web (`apps/web/package.json`)
-See `apps/web/DEPENDENCIES.md` (maintained next to the lockfile).
+See `apps/web/DEPENDENCIES.md` (maintained next to the lockfile). Known: `npm audit` reports 2 findings in the PostCSS copy bundled with `next@15` (fix requires `next@16`; accepted, revisit).
 
 ## External tools
 | Tool | Why | Verified |
