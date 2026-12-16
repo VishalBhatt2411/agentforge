@@ -4,9 +4,10 @@
 > what was only *written*, and what is *unknown*.
 
 ## Current status
-- **Date:** 2026-12-16 · **Milestones done:** M0, M1 (tenancy/RLS/auth/audit/jobs API), M2 (clients + Salesforce connections), M3 (worker + discovery). **Next:** M4 (projects, requirements, AI Stage 1).
-- Backend: 150 tests passing (91% coverage), `ruff` and `mypy --strict` clean. Frontend not started.
-- Salesforce integration is exercised only against an in-repo fake (`tests/fakes/salesforce.py`); nothing has touched a live org.
+- **Date:** 2026-12-16 · **Milestones:** M0–M8 done (backend complete, tested against fakes); M9 backend (dashboard + OpenAPI export) done; **web app: see "Web app" below**; M10 (live-org proving, hardening) **not started**.
+- Backend: **283 tests passing**, 93% coverage overall (94% on `domain/` + `modules/`, gate ≥ 85%), `ruff` + `ruff format` + `mypy --strict` clean (102 files).
+- Salesforce integration (REST, OAuth, CLI) is exercised **only against in-repo fakes** (`tests/fakes/salesforce.py`, `tests/fakes/cli.py`); nothing has touched a live org.
+- Local data: the private dev Postgres (port 5544) also holds a seeded `agentforge` dev database with the "Demo Partners" tenant (`scripts/seed.ps1 -Demo`).
 
 ## Original objectives (do not lose)
 1. Professional-grade Agentforce implementation platform for Salesforce partners (Doc 1 + Doc 2).
@@ -15,9 +16,21 @@
 4. Never drift: CLAUDE.md §2 rules are binding; ADRs record every architectural decision.
 
 ## Environment facts (authoring machine, 2026-12-16)
-Windows 11, git 2.56, Node 26.13, Python 3.14.10, uv present, PostgreSQL 16 server present (not used; a private throw-away cluster is used for
-tests), **no Docker, no Redis**, Salesforce CLI 2.152.14 installed (no org authenticated). Salesforce docs host returned HTTP 403 to automated
-fetches → Agent Script syntax **unverified** (ADR-0010).
+Windows 11, git 2.56, Node 26.13, Python 3.14.10, uv present, PostgreSQL 16 server present (a private throw-away cluster on :5544 is used for
+dev and tests), **no Docker, no Redis**, Salesforce CLI 2.152.14 installed (no org authenticated). Salesforce docs host returned HTTP 403 to
+automated fetches → Agent Script syntax **unverified** (ADR-0010/0014).
+
+## What exists (backend)
+| Area | Where | Notes |
+|---|---|---|
+| Tenancy, six roles, policy, invitations, audit | `modules/tenancy`, `modules/audit`, `domain/permissions.py` | forced RLS + app authz; negative tests per role |
+| Salesforce connections (OAuth PKCE, vault, verification, discovery) | `modules/salesforce`, `integrations/salesforce` | env type derived from the org itself; declared≠actual aborts |
+| Projects, requirements (txt/md/docx), AI analysis, spec design/rules/approval | `modules/projects`, `modules/design`, `integrations/ai`, `domain/rules.py` | LLM output schema-validated; heuristic offline provider |
+| Templates + deterministic generation + packages | `templates/`, `modules/generation`, `template-library/` | same input ⇒ byte-identical package/checksum; immutable in DB |
+| Validation (static + CLI) and tests (generate + run) | `modules/validation`, `modules/testing`, `integrations/salesforce/cli.py` | tamper check before org contact; tests never in production (API + worker + DB CHECK) |
+| Deployments, approvals, worker pre-flight, reconcile | `modules/deployments`, `worker/handlers/deployment.py` | ADR-0008/0016; production gates, crash safety, DB guards, tenant isolation tested |
+| Dashboard | `modules/reports` | role-aware roll-ups |
+| Ops | `scripts/*.ps1`, `apps/api/scripts/*.py`, `Dockerfile`, `infra/docker-compose.yml`, `.github/workflows/ci.yml` | Docker/CI **unverified** |
 
 ## Decision log (chronological, links to ADRs)
 | Date | Decision | ADR |
@@ -28,30 +41,51 @@ fetches → Agent Script syntax **unverified** (ADR-0010).
 | 2026-12-16 | OIDC + locked dev auth; envelope encryption; RLS roles design | 0004–0006 |
 | 2026-12-16 | Canonical spec + adapters; approval binding; AI provider port; template verification gate | 0007–0010 |
 | 2026-12-16 | Sync SQLAlchemy; OAuth callback via web app; frontend stack | 0011–0013 |
-| 2026-12-16 | Production connection `deploy_enabled` flag is OWNER-only (POLICY_MANAGE) and requires tenant policy on (ADR-0002 text corrected) | 0002 |
+| 2026-12-16 | Production connection `deploy_enabled` is OWNER-only (POLICY_MANAGE) and requires tenant policy on | 0002 |
 | 2026-12-16 | Discovery runs long network I/O outside DB transactions; refreshed tokens persisted in a short follow-up txn | 0003 |
 | 2026-12-16 | Jobs that cannot be safely re-run (deploy/validate/test) are failed `LOST_WORKER` + `needs_reconciliation`, never auto-requeued | 0003, 0008 |
+| 2026-12-16 | Template versions immutable; "verified" is package-checksum evidence (passed `cli_agent_validate`), not a mutable template flag | 0014 |
+| 2026-12-16 | CLI: single allow-listed argv builder, isolated per-job HOME workspace, token only via env, tamper + live-identity checks before any CLI call | 0015 |
+| 2026-12-16 | Deploy: two-pass pre-flight, invalidating vs recoverable violations, `--async` start with persisted remote id, never auto-retry, reconcile by asking Salesforce, reaper→reconcile | 0016 |
+| 2026-12-16 | Web calls the API only through a server-side proxy (httpOnly cookie token; no token in browser JS) | web README |
 
 ## Milestone checklist
-(☐ not started · ◐ partial · ☑ done & verified). Details of each in IMPLEMENTATION_PLAN.md.
-- M0 ☑ · M1 ☑ · M2 ☑ (against fake SF) · M3 ☑ · M4 ☐ · M5 ☐ · M6 ☐ · M7 ☐ · M8 ☐ · M9 ☐ · M10 ☐
+(☐ not started · ◐ partial · ☑ done & verified against fakes). Details in IMPLEMENTATION_PLAN.md.
+- M0 ☑ · M1 ☑ · M2 ☑ · M3 ☑ · M4 ☑ · M5 ☑ · M6 ☑ · M7 ☑ · M8 ☑ · M9 ◐ (backend ☑; web app below) · M10 ☐
+
+## Web app
+(Filled in from the frontend build report — see the end of this file once updated.)
 
 ## Verified vs unverified
 | Item | State |
 |---|---|
-| sf CLI commands & flags listed in ARCHITECTURE §8 | **Verified** against installed `--help` |
+| sf CLI commands & flags (`agent validate authoring-bundle`, `agent test create/run/results`, `project deploy validate/quick/start/report`, `org login access-token`) | **Verified** against installed `--help` (2.152.14), incl. `--async` on start/quick and `--wait` on report |
+| `SF_ACCESS_TOKEN` env var used by `org login access-token --no-prompt` | **Unverified** (from memory) — confirm in M10 |
+| Test-spec YAML keys (`subjectType`, `subjectName`, `testCases[utterance, expectedTopic, expectedActions, expectedOutcome]`) and `agent test run --result-format json` output shape | **Unverified**; result parsing refuses to report PASS for unrecognised shapes |
+| `deploy start/quick/report --json` result shapes (`result.id`, `status`, `details.componentSuccesses/Failures`, `numberComponentErrors`) | **Unverified** (documented shapes assumed); unknown statuses are treated as *pending*, never as success |
 | Salesforce OAuth / REST / Tooling / CLI flows on a live org | **Unverified** (no org available) |
-| Agent Script syntax, `.bundle-meta.xml`, Flow XML, test-spec YAML in templates | **Unverified** → gated (ADR-0010) |
-| Docker compose stack | **Unverified** (Docker unavailable) |
+| Agent Script syntax, `.bundle-meta.xml`, Flow XML in templates | **Unverified** → gated (ADR-0010/0014) |
+| Docker compose stack, Dockerfile, GitHub Actions workflow | **Unverified** (never run) |
 | Agentforce readiness heuristic (Tooling sObject names such as `AiAuthoringBundle`) | **Unverified** guess — confirm on a live org (M10) |
+| Anthropic provider (live call) | **Unverified**; the offline heuristic provider is what tests exercise |
 | Org-type classification (`IsSandbox` / `OrganizationType`) | Implemented per documented fields; **unverified** on live orgs |
+
+## Known gaps / follow-ups
+- FR-036 (handover report generation) and FR-039 (notifications) are not built; FR-038 template admin is script-only (see TRACEABILITY.md).
+- Raw CLI logs are not persisted (only redacted tails + parsed summaries); `log_key` columns are unused.
+- Two-person approval for production (two distinct approvers) is not implemented — open question 5.
+- Reconciler polls every 60 s for up to 120 polls, then declares the state unknown (does not guess).
+- Local package storage only (a storage port exists; S3/KMS adapters are not written).
+- Line endings: the repo normalises to LF (`.gitattributes`); Windows working copies show harmless CRLF warnings.
 
 ## Open questions for the product owner
 1. IdP choice (Keycloak/Entra/Okta/Auth0) and hosting/KMS provider.
 2. Who registers the Salesforce External Client App / Connected App and with which scopes (assumed `api refresh_token`).
 3. Live AI provider/model + data-processing terms (default: Anthropic via `LLM_PROVIDER=anthropic`).
 4. A dedicated Agentforce-enabled sandbox + Developer Edition org for M10 live proving.
-5. Default production validation freshness window (set to 72h) and whether two-person approval (two distinct approvers) is wanted for production.
+5. Default production validation freshness window (set to 72h) and whether two-person approval is wanted for production.
 
 ## Next actions
-See the top unchecked items in the current milestone of IMPLEMENTATION_PLAN.md.
+1. Security review findings (section below, when present) → fix → `scripts/check.ps1`.
+2. M10: first live-org run — verify the unverified items above, then cut new template versions with `verification: cli_verified`.
+3. Decide open questions 1–5.
