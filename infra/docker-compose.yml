@@ -1,0 +1,54 @@
+# AgentForge local stack. UNVERIFIED: authored on a machine without Docker (docs/PROGRESS.md). Placeholders only — set real
+# values in an env file that is NOT committed. The web service is added once apps/web has a Dockerfile.
+name: agentforge
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: agentforge
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d agentforge"]
+      interval: 5s
+      retries: 20
+    ports: ["127.0.0.1:5544:5432"]
+
+  migrate:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    command: ["python", "scripts/seed.py"]
+    environment: &api_env
+      ENVIRONMENT: local
+      DEV_AUTH_ENABLED: "true"
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:?set in .env}
+      MASTER_KEY: ${MASTER_KEY:?set in .env}
+      MIGRATION_DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD}@db:5432/agentforge
+      DATABASE_URL: postgresql+psycopg://agentforge_app:${APP_DB_PASSWORD:?set in .env}@db:5432/agentforge
+      WORKER_DATABASE_URL: postgresql+psycopg://agentforge_worker:${WORKER_DB_PASSWORD:?set in .env}@db:5432/agentforge
+      SALESFORCE_CLIENT_ID: ${SALESFORCE_CLIENT_ID:-}
+      SALESFORCE_CLIENT_SECRET: ${SALESFORCE_CLIENT_SECRET:-}
+      SALESFORCE_REDIRECT_URI: ${SALESFORCE_REDIRECT_URI:-http://localhost:3000/salesforce/callback}
+      LLM_PROVIDER: ${LLM_PROVIDER:-heuristic}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD}
+    depends_on: { db: { condition: service_healthy } }
+
+  api:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    environment: *api_env
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [storage:/data/storage]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  worker:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    command: ["python", "-m", "agentforge.worker"]
+    environment: *api_env
+    volumes: [storage:/data/storage, workspaces:/data/workspaces]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+volumes:
+  pgdata:
+  storage:
+  workspaces:

@@ -160,15 +160,36 @@ def reap_stale() -> int:
             ),
             {"t": timeout},
         ).rowcount  # type: ignore[attr-defined]
-        failed = ts.session.execute(
+        lost = ts.session.execute(
             text(
                 "UPDATE jobs SET status='failed', finished_at=now(), locked_by=NULL, updated_at=now(), "
                 "error = jsonb_build_object('code','LOST_WORKER','message','The worker stopped before the job finished.',"
                 "'needs_reconciliation', NOT safe_to_requeue) "
-                "WHERE status='running' AND heartbeat_at < now() - make_interval(secs => :t)"
+                "WHERE status='running' AND heartbeat_at < now() - make_interval(secs => :t) "
+                "RETURNING id, organization_id, job_type, payload, created_by"
             ),
             {"t": timeout},
-        ).rowcount  # type: ignore[attr-defined]
+        ).all()
+        failed = len(lost)
+        # A deploy whose worker died may already be running in Salesforce: settle it by ASKING Salesforce (ADR-0016).
+        # (The reconcile handler is a no-op unless the deployment is really still 'deploying'; the reaper has no tenant scope.)
+        for job in lost:
+            if job.job_type != JobType.DEPLOY_EXECUTE.value or not job.payload.get("deployment_id"):
+                continue
+            ts.session.execute(
+                text(
+                    "INSERT INTO jobs (organization_id, job_type, payload, created_by, idempotency_key) "
+                    "VALUES (:o, :t, jsonb_build_object('deployment_id', CAST(:d AS text), 'polls', 0), :u, :k) "
+                    "ON CONFLICT (organization_id, idempotency_key) DO NOTHING"
+                ),
+                {
+                    "o": job.organization_id,
+                    "t": JobType.DEPLOY_RECONCILE.value,
+                    "d": str(job.payload["deployment_id"]),
+                    "u": job.created_by,
+                    "k": f"reconcile-lost:{job.id}",
+                },
+            )
     if requeued or failed:
         log.warning("reaped stale jobs", extra={"extra_fields": {"requeued": requeued, "failed": failed}})
     return int(requeued) + int(failed)

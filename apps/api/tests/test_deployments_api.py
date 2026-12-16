@@ -521,6 +521,41 @@ def test_manual_reconcile_of_an_orphaned_deployment(
     assert s.get(dep)["status"] == "succeeded"
 
 
+def test_reaper_hands_a_lost_deploy_job_to_the_reconciler(
+    api: Api, sf: FakeSalesforce, cli: FakeCli, owner
+) -> None:
+    team = Team(api)
+    s = Sandbox(api, team, sf)
+    dep = s.approved()
+    s.execute(dep)
+    run_jobs()
+    assert s.get(dep)["status"] == "succeeded"
+    # the worker "died" after the remote start: deploying, attempt running, job still marked running with a stale heartbeat
+    owner.execute("SET session_replication_role = replica")
+    owner.execute(
+        "UPDATE deployments SET status = 'deploying', completed_at = NULL WHERE id = %s", (dep["id"],)
+    )
+    owner.execute(
+        "UPDATE deployment_attempts SET status = 'running', finished_at = NULL WHERE deployment_id = %s",
+        (dep["id"],),
+    )
+    owner.execute(
+        "UPDATE jobs SET status = 'running', heartbeat_at = now() - interval '2 hours', finished_at = NULL "
+        "WHERE job_type = 'deployment.execute'"
+    )
+    owner.execute("SET session_replication_role = origin")
+    assert runner.reap_stale() == 1
+    queued = owner.execute(
+        "SELECT job_type FROM jobs WHERE status = 'queued' AND organization_id = %s", (team.org,)
+    ).fetchall()
+    assert [r[0] for r in queued] == ["deployment.reconcile"]
+    assert runner.reap_stale() == 0  # idempotent: nothing more to reap, and no duplicate reconcile is created
+    cli.calls.clear()
+    run_jobs()
+    assert s.get(dep)["status"] == "succeeded"
+    assert not {"project deploy start", "project deploy quick"} & set(cli.commands())
+
+
 # ───────────────────────── database guards (defence in depth) ─────────────────────────
 
 

@@ -1,0 +1,8 @@
+import { handleDevLogin } from "@/lib/auth/handlers";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+export async function POST(req: Request): Promise<Response> {
+  return handleDevLogin(req, process.env);
+}

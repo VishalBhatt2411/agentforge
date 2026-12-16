@@ -1,0 +1,234 @@
+@import "tailwindcss";
+
+/* ───────────── Design tokens (CSS variables) ─────────────
+   One accent colour (indigo). Spacing follows Tailwind's 4px scale used in multiples of 2 (8px grid).
+   Light is the default; dark follows prefers-color-scheme unless the user picked a theme (data-theme). */
+:root {
+  --canvas: #f5f6f8;
+  --surface: #ffffff;
+  --subtle: #eef0f4;
+  --line: #d9dde5;
+  --line-strong: #b9bfcc;
+  --ink: #151922;
+  --muted: #4b5565;
+  --faint: #667085;
+  --accent: #3949c9;
+  --accent-hover: #2d3ba8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e8ebfb;
+  --accent-soft-ink: #2a3796;
+  --danger: #b42318;
+  --danger-hover: #912018;
+  --danger-soft: #fdeceb;
+  --danger-soft-ink: #912018;
+  --warn-soft: #fff3d6;
+  --warn-soft-ink: #7a4300;
+  --warn-line: #e8b44c;
+  --ok-soft: #dff5e6;
+  --ok-soft-ink: #14602e;
+  --info-soft: #e1f0fb;
+  --info-soft-ink: #124d7a;
+  --prod: #b42318;
+  --prod-ink: #ffffff;
+  --code-bg: #f3f4f8;
+  --elev-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --elev-md: 0 4px 16px rgb(16 24 40 / 0.1);
+  --elev-lg: 0 12px 40px rgb(16 24 40 / 0.18);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0d1017;
+    --surface: #151a23;
+    --subtle: #1d2430;
+    --line: #2b3342;
+    --line-strong: #435066;
+    --ink: #e8ebf1;
+    --muted: #aab3c2;
+    --faint: #8d97a8;
+    --accent: #5b6ff0;
+    --accent-hover: #7284f5;
+    --accent-ink: #ffffff;
+    --accent-soft: #232a52;
+    --accent-soft-ink: #b9c3ff;
+    --danger: #e5484d;
+    --danger-hover: #f06a6e;
+    --danger-soft: #3a1618;
+    --danger-soft-ink: #ffb4b7;
+    --warn-soft: #3a2b0d;
+    --warn-soft-ink: #f5cd7a;
+    --warn-line: #8a6420;
+    --ok-soft: #12301f;
+    --ok-soft-ink: #8fdcab;
+    --info-soft: #11293c;
+    --info-soft-ink: #9bd0f5;
+    --prod: #e5484d;
+    --prod-ink: #ffffff;
+    --code-bg: #0f131b;
+    --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --elev-md: 0 4px 16px rgb(0 0 0 / 0.5);
+    --elev-lg: 0 12px 40px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --canvas: #0d1017;
+  --surface: #151a23;
+  --subtle: #1d2430;
+  --line: #2b3342;
+  --line-strong: #435066;
+  --ink: #e8ebf1;
+  --muted: #aab3c2;
+  --faint: #8d97a8;
+  --accent: #5b6ff0;
+  --accent-hover: #7284f5;
+  --accent-ink: #ffffff;
+  --accent-soft: #232a52;
+  --accent-soft-ink: #b9c3ff;
+  --danger: #e5484d;
+  --danger-hover: #f06a6e;
+  --danger-soft: #3a1618;
+  --danger-soft-ink: #ffb4b7;
+  --warn-soft: #3a2b0d;
+  --warn-soft-ink: #f5cd7a;
+  --warn-line: #8a6420;
+  --ok-soft: #12301f;
+  --ok-soft-ink: #8fdcab;
+  --info-soft: #11293c;
+  --info-soft-ink: #9bd0f5;
+  --prod: #e5484d;
+  --prod-ink: #ffffff;
+  --code-bg: #0f131b;
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-md: 0 4px 16px rgb(0 0 0 / 0.5);
+  --elev-lg: 0 12px 40px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-soft-ink: var(--danger-soft-ink);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-soft-ink: var(--warn-soft-ink);
+  --color-warn-line: var(--warn-line);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-soft-ink: var(--ok-soft-ink);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-ink: var(--info-soft-ink);
+  --color-prod: var(--prod);
+  --color-prod-ink: var(--prod-ink);
+  --color-code: var(--code-bg);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+html {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible focus for every interactive element (WCAG 2.4.7). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 100;
+  background: var(--accent);
+  color: var(--accent-ink);
+  padding: 8px 16px;
+  border-radius: 6px;
+  transition: top 0.15s;
+}
+.skip-link:focus {
+  top: 8px;
+}
+
+@keyframes af-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes af-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes af-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes af-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+.af-spin {
+  animation: af-spin 0.9s linear infinite;
+}
+.af-pulse {
+  animation: af-pulse 1.6s ease-in-out infinite;
+}
+.af-fade-in {
+  animation: af-fade-in 0.15s ease-out;
+}
+.af-pop-in {
+  animation: af-pop-in 0.16s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
