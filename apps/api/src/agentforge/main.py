@@ -17,6 +17,7 @@ from agentforge.core.config import get_settings
 from agentforge.core.db import check_database, dispose_engines
 from agentforge.core.errors import AgentForgeError
 from agentforge.core.logging import configure_logging, request_id_var
+from agentforge.domain.states import IllegalTransitionError
 
 log = logging.getLogger("agentforge")
 
@@ -95,6 +96,13 @@ def create_app() -> FastAPI:
             status_code=exc.status_code, content=_error_body(request, exc.code, exc.message, exc.details)
         )
 
+    @app.exception_handler(IllegalTransitionError)
+    async def handle_illegal_transition(request: Request, exc: IllegalTransitionError) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content=_error_body(request, "ILLEGAL_TRANSITION", str(exc), {"machine": exc.machine}),
+        )
+
     @app.exception_handler(RequestValidationError)
     async def handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
         problems = [
@@ -141,13 +149,22 @@ def create_app() -> FastAPI:
 def _api_router() -> APIRouter:
     from agentforge.modules.audit.router import router as audit_router
     from agentforge.modules.clients.router import router as clients_router
+    from agentforge.modules.design.router import router as design_router
     from agentforge.modules.jobs.router import router as jobs_router
     from agentforge.modules.projects.router import router as projects_router
     from agentforge.modules.salesforce.router import router as salesforce_router
     from agentforge.modules.tenancy.router import router as tenancy_router
 
     api = APIRouter()
-    for r in (tenancy_router, audit_router, jobs_router, clients_router, salesforce_router, projects_router):
+    for r in (
+        tenancy_router,
+        audit_router,
+        jobs_router,
+        clients_router,
+        salesforce_router,
+        projects_router,
+        design_router,
+    ):
         api.include_router(r)
     return api
 

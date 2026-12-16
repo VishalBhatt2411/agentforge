@@ -98,7 +98,10 @@ def _analyze_requirement(req: LlmRequest) -> dict[str, Any]:
     )
 
     actions: list[dict[str, Any]] = []
-    for m in _VERB_RE.finditer(text):
+    for clause in re.split(r"[,;.\n]|\band\b|\bthen\b", text, flags=re.I):
+        m = _VERB_RE.search(clause)
+        if m is None:
+            continue
         verb = m.group(1).lower()
         phrase = re.sub(r"\s+", " ", m.group(0)).strip()
         mutates = _ACTION_VERBS[verb]

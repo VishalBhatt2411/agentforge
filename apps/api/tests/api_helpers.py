@@ -132,3 +132,42 @@ class Team:
         )
         assert r.status_code == 201, r.text
         return {**r.json(), "connection": conn}
+
+    def analyzed_requirement(self, sf, project: dict[str, Any], content: str | None = None) -> dict[str, Any]:
+        """Add a requirement and run the analysis job to completion."""
+        from agentforge.worker import runner
+
+        text = content or (
+            "Sales reps need an agent that can summarize an opportunity, draft follow-up emails and update the next step on "
+            "the Opportunity after confirming with the rep. Reps must only see their own accounts."
+        )
+        req = self.api.post(
+            f"/projects/{project['id']}/requirements", self["DEVELOPER"], self.org, json={"content": text}
+        ).json()
+        assert (
+            self.api.post(f"/requirements/{req['id']}/analyze", self["DEVELOPER"], self.org).status_code
+            == 202
+        )
+        assert runner.run_once("t")
+        return self.api.get(f"/requirements/{req['id']}", self["VIEWER"], self.org).json()
+
+    def spec(self, sf, project: dict[str, Any], discover: bool = True) -> dict[str, Any]:
+        """Analysed requirement (+ optional discovery) -> generated draft spec."""
+        from agentforge.worker import runner
+
+        if discover:
+            self.api.post(
+                f"/salesforce/connections/{project['connection']['id']}/discover", self["ARCHITECT"], self.org
+            )
+            assert runner.run_once("t")
+        req = self.analyzed_requirement(sf, project)
+        r = self.api.post(
+            f"/projects/{project['id']}/specs/generate",
+            self["ARCHITECT"],
+            self.org,
+            json={"requirement_id": req["id"]},
+        )
+        assert r.status_code == 202, r.text
+        assert runner.run_once("t")
+        specs = self.api.get(f"/projects/{project['id']}/specs", self["VIEWER"], self.org).json()
+        return self.api.get(f"/specs/{specs[0]['id']}", self["VIEWER"], self.org).json()
