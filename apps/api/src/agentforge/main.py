@@ -154,6 +154,7 @@ def _api_router() -> APIRouter:
     from agentforge.modules.generation.router import router as generation_router
     from agentforge.modules.jobs.router import router as jobs_router
     from agentforge.modules.projects.router import router as projects_router
+    from agentforge.modules.reports.router import router as reports_router
     from agentforge.modules.salesforce.router import router as salesforce_router
     from agentforge.modules.tenancy.router import router as tenancy_router
     from agentforge.modules.testing.router import router as testing_router
@@ -172,6 +173,7 @@ def _api_router() -> APIRouter:
         validation_router,
         testing_router,
         deployments_router,
+        reports_router,
     ):
         api.include_router(r)
     return api
