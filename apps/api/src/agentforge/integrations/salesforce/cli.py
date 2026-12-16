@@ -98,25 +98,25 @@ def new_alias() -> str:
 
 
 def _alias(value: str) -> str:
-    if not _ALIAS.match(value):
+    if not _ALIAS.fullmatch(value):
         raise CliError("invalid org alias")
     return value
 
 
 def _api_name(value: str) -> str:
-    if not _API_NAME.match(value) or len(value) > 80:
+    if not _API_NAME.fullmatch(value) or len(value) > 80:
         raise CliError("invalid API name")
     return value
 
 
 def _version(value: str) -> str:
-    if not _VERSION.match(value):
+    if not _VERSION.fullmatch(value):
         raise CliError("invalid API version")
     return value
 
 
 def _job_id(value: str) -> str:
-    if not _JOB_ID.match(value):
+    if not _JOB_ID.fullmatch(value):
         raise CliError("invalid job id")
     return value
 
@@ -160,7 +160,7 @@ def agent_validate_bundle(*, alias: str, api_name: str, api_version: str) -> lis
 def deploy_validate(
     *, alias: str, source_dir: str, api_version: str, test_level: TestLevel, wait_minutes: int
 ) -> list[str]:
-    if not _REL_DIR.match(source_dir) or not 1 <= wait_minutes <= 240:
+    if not _REL_DIR.fullmatch(source_dir) or not 1 <= wait_minutes <= 240:
         raise CliError("invalid deploy arguments")
     return [
         *_sf(),
@@ -192,7 +192,7 @@ def deploy_start(
 ) -> list[str]:
     """Direct (non-production) deploy. ``--async`` returns the remote job id immediately so it can be persisted
     before anything long-running happens (crash-safe reconciliation)."""
-    if not _REL_DIR.match(source_dir) or not 1 <= wait_minutes <= 240:
+    if not _REL_DIR.fullmatch(source_dir) or not 1 <= wait_minutes <= 240:
         raise CliError("invalid deploy arguments")
     return [
         *_sf(),
@@ -251,7 +251,7 @@ def deploy_report(*, alias: str, job_id: str, wait_minutes: int | None = None) -
 
 
 def agent_test_create(*, alias: str, api_name: str, spec_file: str, api_version: str) -> list[str]:
-    if not re.match(r"^[A-Za-z0-9_\-]+\.ya?ml$", spec_file):
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+\.ya?ml", spec_file):
         raise CliError("invalid spec file name")
     return [
         *_sf(),
@@ -358,6 +358,7 @@ class CliOutcome:
     result: dict[str, Any]
     message: str
     raw_tail: str
+    ambiguous: bool = False  # the command may have taken effect remotely although we got no usable answer
 
 
 def run_json(
@@ -372,7 +373,7 @@ def run_json(
     )
     out, err = redact(res.stdout), redact(res.stderr)
     if res.timed_out:
-        return CliOutcome(False, -1, {}, "The Salesforce CLI timed out.", (out + err)[-2000:])
+        return CliOutcome(False, -1, {}, "The Salesforce CLI timed out.", (out + err)[-2000:], ambiguous=True)
     try:
         doc = json.loads(out)
     except ValueError:
@@ -382,6 +383,7 @@ def run_json(
             {},
             "The Salesforce CLI returned unparseable output.",
             (out + err)[-2000:],
+            ambiguous=True,
         )
     status = int(doc.get("status", res.returncode))
     result = doc.get("result") if isinstance(doc.get("result"), dict) else {}

@@ -23,7 +23,7 @@ class Claims:
     subject: str
     email: str
     name: str | None
-    email_verified: bool = True
+    email_verified: bool = True  # always True: unverified tokens are rejected in _claims_from
 
 
 class TokenVerifier(Protocol):
@@ -32,14 +32,17 @@ class TokenVerifier(Protocol):
 
 def _claims_from(payload: dict[str, Any]) -> Claims:
     sub = payload.get("sub")
-    email = payload.get("email") or payload.get("preferred_username")
+    email = payload.get("email")
     if not sub or not email:
         raise Unauthorized("Token is missing required claims (sub, email).", code="TOKEN_CLAIMS_MISSING")
+    # Invitations are matched on this address, so it must be one the IdP has verified (absent claim = not verified).
+    if payload.get("email_verified") is not True:
+        raise Unauthorized("The token's email address is not verified.", code="EMAIL_NOT_VERIFIED")
     return Claims(
         subject=str(sub),
         email=str(email).lower(),
         name=payload.get("name"),
-        email_verified=bool(payload.get("email_verified", True)),
+        email_verified=True,
     )
 
 
@@ -107,6 +110,7 @@ def mint_dev_token(
         {
             "sub": subject,
             "email": email,
+            "email_verified": True,
             "name": name,
             "iss": settings.dev_auth_issuer,
             "iat": now,

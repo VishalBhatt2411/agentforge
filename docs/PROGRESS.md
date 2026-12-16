@@ -56,6 +56,25 @@ automated fetches → Agent Script syntax **unverified** (ADR-0010/0014).
 ## Web app
 (Filled in from the frontend build report — see the end of this file once updated.)
 
+## Security review (independent read-only review, 2026-12-16)
+Approval binding, tenant isolation, secret handling, CLI argv/path handling, JWT/OAuth were reviewed and found sound (no double-execution
+path, no cross-tenant path, no token in logs/argv/payloads). Findings and disposition:
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | High | Invitation takeover via unverified / `preferred_username` email | **Fixed**: tokens without `email_verified=true` are rejected, no `preferred_username` fallback, `af_accept_invitations` now uses the stored email (migration 0003) |
+| 2 | Med | Pre-flight facts stale between first read and attempt start | **Fixed**: `_begin_attempt` re-reads policy/connection/roles/evidence under the deployment row lock (FOR SHARE on org + connection) and re-judges |
+| 3 | Med | Timeout/garbled `deploy start` finalised as plain failure | **Partly fixed**: reported as `DEPLOY_STATE_UNKNOWN` with an explicit "check the org's Deployment Status" message and `remote_state_unknown` in the result. **Open:** no automatic remote lookup (needs a verified listing command, M10) and no hard block on re-requesting |
+| 4 | Med | Quadratic regex DoS in .docx parsing; route blocked the event loop | **Fixed**: linear bounded tag scanner; upload route is a sync handler (threadpool) |
+| 5 | Low | `validation.cli` jobs requeueable after crash | **Fixed** (`NON_REQUEUEABLE`) |
+| 6 | Low | Idempotency keys shared a namespace with system keys/endpoints | **Fixed**: client keys are hashed per (method, path) into a `c:` namespace |
+| 7 | Low | Job cancel race | **Fixed**: atomic conditional UPDATE |
+| 8 | Low | Local key provider silently accepted in staging/production | **Fixed**: requires explicit `ALLOW_LOCAL_KEY_PROVIDER=true`; KMS adapter still to be written |
+| 9 | Low | `deploy_enabled` only gates production | **Accepted/documented** (ADR-0002 scopes it to production); UI wording to match |
+| 10 | Low | Evidence ids not DB-pinned after submit | **Fixed** (trigger in migration 0003). Comparing `approval.package_id`/`validation_run_id` in the worker pre-flight is still open (DB trigger already covers `package_id`) |
+| 11 | Low | CLI validators used `match` (`$` accepts trailing newline) | **Fixed** (`fullmatch`) |
+Not covered by the review: RLS grants against a live cluster (covered by the test suite), template-library integrity, prompt path beyond reading.
+Windows note: `subprocess.run(timeout)` kills only the direct child; a wrapper-spawned `node` may outlive a timed-out `sf` call (M10: process-tree kill).
+
 ## Verified vs unverified
 | Item | State |
 |---|---|
@@ -86,6 +105,6 @@ automated fetches → Agent Script syntax **unverified** (ADR-0010/0014).
 5. Default production validation freshness window (set to 72h) and whether two-person approval is wanted for production.
 
 ## Next actions
-1. Security review findings (section below, when present) → fix → `scripts/check.ps1`.
+1. Remaining security items: automatic remote lookup for `DEPLOY_STATE_UNKNOWN`, worker compare of approval package/validation ids, process-tree kill on Windows, KMS key provider.
 2. M10: first live-org run — verify the unverified items above, then cut new template versions with `verification: cli_verified`.
 3. Decide open questions 1–5.

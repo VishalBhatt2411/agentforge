@@ -556,6 +556,80 @@ def test_reaper_hands_a_lost_deploy_job_to_the_reconciler(
     assert not {"project deploy start", "project deploy quick"} & set(cli.commands())
 
 
+def test_facts_changed_during_the_org_round_trip_are_caught_under_the_row_lock(
+    api: Api, sf: FakeSalesforce, cli: FakeCli, owner, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pre-flight passed twice, then the approver is demoted *while the worker talks to Salesforce*."""
+    from agentforge.modules.salesforce import runtime
+
+    team = Team(api)
+    s = Sandbox(api, team, sf)
+    dep = s.approved()
+    s.execute(dep)
+    real = runtime.persist_refresh
+
+    def demote_then_continue(*a: Any, **k: Any) -> Any:
+        demote(owner, team, "ADMIN", "VIEWER")
+        return real(*a, **k)
+
+    monkeypatch.setattr(runtime, "persist_refresh", demote_then_continue)
+    cli.calls.clear()
+    run_jobs()
+    got = s.get(dep)
+    assert got["failure_code"] == "APPROVER_NO_LONGER_AUTHORIZED"
+    assert "project deploy start" not in cli.commands()
+
+
+def test_ambiguous_start_is_reported_as_unknown_not_as_a_plain_failure(
+    api: Api, sf: FakeSalesforce, cli: FakeCli
+) -> None:
+    from agentforge.integrations.salesforce.cli import CliResult
+
+    team = Team(api)
+    s = Sandbox(api, team, sf)
+    dep = s.approved()
+    cli.on_call = lambda argv: (
+        CliResult(1, "", "", timed_out=True) if "start" in argv and "deploy" in argv else None
+    )
+    s.execute(dep)
+    run_jobs()
+    got = s.get(dep)
+    assert got["status"] == "failed" and got["failure_code"] == "DEPLOY_STATE_UNKNOWN"
+
+
+def test_evidence_is_frozen_once_submitted(api: Api, sf: FakeSalesforce, cli: FakeCli, owner) -> None:
+    team = Team(api)
+    s = Sandbox(api, team, sf)
+    d = s.create().json()
+    post(api, team, "DEVELOPER", f"/deployments/{d['id']}/submit")
+    # point the frozen evidence at a different validation run of the same tenant (any other run will do)
+    other = owner.execute(
+        "SELECT v.id FROM validation_runs v, deployments d WHERE d.id = %s AND v.organization_id = d.organization_id "
+        "AND v.id IS DISTINCT FROM d.validation_run_id LIMIT 1",
+        (d["id"],),
+    ).fetchone()
+    assert other is not None
+    with pytest.raises(Exception, match="frozen"):
+        owner.execute("UPDATE deployments SET validation_run_id = %s WHERE id = %s", (other[0], d["id"]))
+
+
+def test_client_idempotency_keys_cannot_collide_with_system_keys(
+    api: Api, sf: FakeSalesforce, cli: FakeCli
+) -> None:
+    team = Team(api)
+    s = Sandbox(api, team, sf)
+    dep = s.approved()
+    r = api.post(
+        f"/deployments/{dep['id']}/execute",
+        team["DEVELOPER"],
+        team.org,
+        headers={"Idempotency-Key": f"reconcile:{dep['id']}:1"},
+    )
+    assert r.status_code == 202
+    run_jobs()
+    assert s.get(dep)["status"] == "succeeded"
+
+
 # ───────────────────────── database guards (defence in depth) ─────────────────────────
 
 

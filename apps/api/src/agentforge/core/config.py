@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     sf_cli_timeout_seconds: int = 1800
     salesforce_http_timeout_seconds: float = 30.0
 
+    allow_local_key_provider: bool = False  # explicit acknowledgement required in staging/production
+
     # AI (ADR-0009)
     llm_provider: Literal["heuristic", "anthropic"] = "heuristic"
     llm_model: str = "claude-sonnet-5-5"
@@ -77,6 +79,11 @@ class Settings(BaseSettings):
                 raise ValueError("OIDC_ISSUER and OIDC_AUDIENCE are required outside local/test")
             if self.llm_provider == "heuristic":
                 raise ValueError("LLM_PROVIDER=heuristic is for offline/dev use only")
+            if self.key_provider == "local" and not self.allow_local_key_provider:
+                raise ValueError(
+                    "KEY_PROVIDER=local keeps the master key in the environment (ADR-0005); use a KMS adapter, or set "
+                    "ALLOW_LOCAL_KEY_PROVIDER=true to accept that risk explicitly"
+                )
         if self.master_key is not None:
             raw = base64.b64decode(self.master_key.get_secret_value(), validate=True)
             if len(raw) != 32:

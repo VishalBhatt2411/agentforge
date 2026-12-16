@@ -14,8 +14,9 @@ MAX_TEXT_CHARS = 200_000
 _MAX_XML_BYTES = 20 * 1024 * 1024
 _ALLOWED = {".txt", ".md", ".markdown", ".docx"}
 
-_PARA = re.compile(r"<w:p[ >].*?</w:p>", re.S)
-_TOKEN = re.compile(r"<w:t(?: [^>]*)?>(.*?)</w:t>|(<w:tab\s*/>)|(<w:br\s*/>)", re.S)
+# Linear-time scanning only: every pattern is anchored on a fixed tag and bounded, so a hostile document.xml (for example
+# thousands of unclosed <w:t> tags) cannot cause quadratic backtracking.
+_TAG = re.compile(r"</w:p>|<w:t(?: [^>]{0,300})?>|</w:t>|<w:tab\s{0,5}/>|<w:br\s{0,5}/>")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
@@ -33,17 +34,28 @@ def _docx_text(data: bytes) -> str:
             xml = zf.read(info).decode("utf-8", errors="replace")
     except (zipfile.BadZipFile, KeyError) as exc:
         raise ValidationFailed("This is not a valid .docx file.", code="DOCUMENT_INVALID") from exc
-    out: list[str] = []
-    for para in _PARA.findall(xml):
-        parts: list[str] = []
-        for m in _TOKEN.finditer(para):
-            if m.group(1) is not None:
-                parts.append(html.unescape(m.group(1)))
-            elif m.group(2):
-                parts.append("\t")
-            else:
-                parts.append("\n")
-        out.append("".join(parts))
+    paragraphs: list[str] = []
+    parts: list[str] = []
+    text_start: int | None = None
+    for m in _TAG.finditer(xml):
+        tag = m.group(0)
+        if tag == "</w:t>":
+            if text_start is not None:
+                parts.append(html.unescape(xml[text_start : m.start()]))
+            text_start = None
+        elif tag.startswith("<w:t>") or tag.startswith("<w:t "):
+            text_start = m.end()
+        elif tag.startswith("<w:tab"):
+            parts.append("\t")
+        elif tag.startswith("<w:br"):
+            parts.append("\n")
+        elif tag == "</w:p>":
+            paragraphs.append("".join(parts))
+            parts = []
+            text_start = None
+    if parts:
+        paragraphs.append("".join(parts))
+    out = paragraphs
     return "\n".join(out)
 
 

@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from agentforge.core.deps import Ctx, TenantCtx
 from agentforge.core.errors import NotFound, PreconditionFailed
@@ -74,9 +74,13 @@ def get_job_events(job_id: uuid.UUID, ctx: TenantCtx) -> list[JobEvent]:
 def cancel_job(job_id: uuid.UUID, ctx: TenantCtx) -> JobOut:
     ctx.require(Permission.GENERATE_RUN)
     job = _get(ctx, job_id)
-    if job.status != JobStatus.QUEUED:
+    # Atomic: a worker may claim the job between the read and the write, so the status is part of the UPDATE.
+    cancelled = ctx.session.execute(
+        update(Job)
+        .where(Job.id == job.id, Job.status == JobStatus.QUEUED)
+        .values(status=JobStatus.CANCELLED, finished_at=datetime.now(UTC))
+    )
+    if cancelled.rowcount != 1:  # type: ignore[attr-defined]
         raise PreconditionFailed("Only queued jobs can be cancelled.", code="JOB_NOT_CANCELLABLE")
-    job.status = JobStatus.CANCELLED
-    job.finished_at = datetime.now(UTC)
-    ctx.session.flush()
+    ctx.session.refresh(job)
     return job_out(job)

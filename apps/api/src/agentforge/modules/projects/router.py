@@ -82,11 +82,11 @@ def add_requirement(project_id: uuid.UUID, body: RequirementCreate, ctx: TenantC
     response_model=RequirementOut,
     status_code=status.HTTP_201_CREATED,
 )
-async def upload_requirement(
+def upload_requirement(
     project_id: uuid.UUID, ctx: TenantCtx, file: Annotated[UploadFile, File()]
 ) -> Requirement:
     ctx.require(Permission.PROJECTS_WRITE)
-    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
     name = (file.filename or "document")[:255]
     text = extract_text(name, data)
     return service.add_requirement(

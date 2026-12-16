@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import uuid
 from collections.abc import Callable, Iterator
@@ -164,9 +165,15 @@ def requires(permission: Permission) -> Callable[..., Ctx]:
 
 
 def idempotency_key(
+    request: Request,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=100)] = None,
 ) -> str | None:
-    return idempotency_key
+    """Client keys are scoped to (method, path) and hashed into a ``c:`` namespace, so they can neither collide across
+    endpoints nor with the server-generated keys the worker uses (``reconcile:…``, ``sys:…``)."""
+    if idempotency_key is None:
+        return None
+    scope = f"{request.method} {request.url.path} {idempotency_key}"
+    return "c:" + hashlib.sha256(scope.encode()).hexdigest()[:48]
 
 
 IdempotencyKey = Annotated[str | None, Depends(idempotency_key)]

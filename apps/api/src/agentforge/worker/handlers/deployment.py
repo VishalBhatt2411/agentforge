@@ -149,44 +149,54 @@ def _role_now(ts_session: Any, org_id: uuid.UUID, user_id: uuid.UUID | None) -> 
 def _load(ctx: JobContext, dep_id: uuid.UUID) -> _Loaded:
     """One fresh, consistent read of every fact the pre-flight needs."""
     with ctx.scoped() as ts:
-        s = ts.session
-        dep = s.execute(select(Deployment).where(Deployment.id == dep_id)).scalar_one_or_none()
-        if dep is None:
-            raise PermanentJobError("Deployment not found.", code="INPUT_NOT_FOUND")
-        pkg = s.execute(select(Package).where(Package.id == dep.package_id)).scalar_one()
-        conn_row = s.execute(select(SfConnection).where(SfConnection.id == dep.connection_id)).scalar_one()
-        org = s.execute(select(Organization).where(Organization.id == ctx.org_id)).scalar_one()
-        approval = s.execute(select(Approval).where(Approval.deployment_id == dep.id)).scalar_one_or_none()
-        revoked = bool(
-            approval
-            and s.execute(
-                select(ApprovalRevocation.id).where(ApprovalRevocation.approval_id == approval.id)
-            ).first()
-        )
-        loaded = _Loaded(
-            dep=dep,
-            pkg=pkg,
-            conn=runtime.ConnectionSnapshot.of(conn_row),
-            conn_deploy_enabled=conn_row.deploy_enabled,
-            approval=approval,
-            revoked=revoked,
-            approver_role_now=_role_now(s, ctx.org_id, approval.approver_id if approval else None),
-            requester_role_now=_role_now(s, ctx.org_id, dep.requested_by),
-            policy=TenantPolicy(
-                production_deployments_enabled=org.production_deployments_enabled,
-                allow_self_approval=org.allow_self_approval,
-                validation_freshness_hours=org.validation_freshness_hours,
-            ),
-            evidence=ev.bound(s, pkg, validation_run_id=dep.validation_run_id, test_run_id=dep.test_run_id),
-            active_attempt=s.execute(
-                select(DeploymentAttempt.id).where(
-                    DeploymentAttempt.deployment_id == dep.id, DeploymentAttempt.status == "running"
-                )
-            ).first()
-            is not None,
-        )
+        return _load_in(ctx, ts.session, dep_id, lock=False, detach=True)
+
+
+def _load_in(ctx: JobContext, s: Any, dep_id: uuid.UUID, *, lock: bool, detach: bool) -> _Loaded:
+    """Read the pre-flight facts inside ``s``. ``lock`` takes FOR SHARE locks on the org policy and connection rows so
+    that a concurrent policy/connection change waits until the caller's transaction ends."""
+    dep = s.execute(select(Deployment).where(Deployment.id == dep_id)).scalar_one_or_none()
+    if dep is None:
+        raise PermanentJobError("Deployment not found.", code="INPUT_NOT_FOUND")
+    pkg = s.execute(select(Package).where(Package.id == dep.package_id)).scalar_one()
+    conn_q = select(SfConnection).where(SfConnection.id == dep.connection_id)
+    org_q = select(Organization).where(Organization.id == ctx.org_id)
+    if lock:
+        conn_q, org_q = conn_q.with_for_update(read=True), org_q.with_for_update(read=True)
+    conn_row = s.execute(conn_q).scalar_one()
+    org = s.execute(org_q).scalar_one()
+    approval = s.execute(select(Approval).where(Approval.deployment_id == dep.id)).scalar_one_or_none()
+    revoked = bool(
+        approval
+        and s.execute(
+            select(ApprovalRevocation.id).where(ApprovalRevocation.approval_id == approval.id)
+        ).first()
+    )
+    loaded = _Loaded(
+        dep=dep,
+        pkg=pkg,
+        conn=runtime.ConnectionSnapshot.of(conn_row),
+        conn_deploy_enabled=conn_row.deploy_enabled,
+        approval=approval,
+        revoked=revoked,
+        approver_role_now=_role_now(s, ctx.org_id, approval.approver_id if approval else None),
+        requester_role_now=_role_now(s, ctx.org_id, dep.requested_by),
+        policy=TenantPolicy(
+            production_deployments_enabled=org.production_deployments_enabled,
+            allow_self_approval=org.allow_self_approval,
+            validation_freshness_hours=org.validation_freshness_hours,
+        ),
+        evidence=ev.bound(s, pkg, validation_run_id=dep.validation_run_id, test_run_id=dep.test_run_id),
+        active_attempt=s.execute(
+            select(DeploymentAttempt.id).where(
+                DeploymentAttempt.deployment_id == dep.id, DeploymentAttempt.status == "running"
+            )
+        ).first()
+        is not None,
+    )
+    if detach:
         s.expunge_all()
-        return loaded
+    return loaded
 
 
 # ───────────────────────── blocking ─────────────────────────
@@ -295,7 +305,10 @@ def run_execute(ctx: JobContext) -> dict[str, Any]:
             recomputed=recomputed,
         )
 
-    attempt_id = _begin_attempt(ctx, loaded, mode=mode, recomputed=recomputed, session=session)
+    begun = _begin_attempt(ctx, loaded, mode=mode, recomputed=recomputed, session=session)
+    if begun.violations and begun.fresh is not None:
+        return _block(ctx, begun.fresh, begun.violations, recomputed=recomputed)
+    attempt_id = begun.attempt_id
     if attempt_id is None:
         return _block(
             ctx,
@@ -319,10 +332,22 @@ def run_execute(ctx: JobContext) -> dict[str, Any]:
         ) from exc
 
 
+@dataclass
+class _Begun:
+    attempt_id: uuid.UUID | None = None
+    violations: list[Violation] | None = None
+    fresh: _Loaded | None = None
+
+
 def _begin_attempt(
     ctx: JobContext, loaded: _Loaded, *, mode: str, recomputed: str | None, session: runtime.OrgSession
-) -> uuid.UUID | None:
-    """approved → deploying + a *running* attempt, atomically. The DB re-verifies the binding and revocation here."""
+) -> _Begun:
+    """approved → deploying + a *running* attempt, atomically. The DB re-verifies the binding and revocation here.
+
+    The row lock on the deployment is taken first, then every database-derived fact (tenant policy, connection flags,
+    approver/requester roles, evidence freshness) is read again under it and judged once more: the network round trips
+    between the first read and this point must not let a policy change, demotion or disconnect slip past.
+    """
     now = datetime.now(UTC)
     try:
         with ctx.scoped() as ts:
@@ -331,7 +356,14 @@ def _begin_attempt(
                 select(Deployment).where(Deployment.id == loaded.dep.id).with_for_update()
             ).scalar_one()
             if dep.status != DeploymentStatus.APPROVED.value:
-                return None
+                return _Begun()
+            fresh = _load_in(ctx, s, dep.id, lock=True, detach=False)
+            again = evaluate_preflight(
+                fresh.facts(recomputed=recomputed, live=(session.sf_org_id, session.org_type))
+            )
+            if again:
+                s.expunge_all()
+                return _Begun(violations=again, fresh=fresh)
             attempt = DeploymentAttempt(
                 organization_id=ctx.org_id,
                 deployment_id=dep.id,
@@ -374,11 +406,11 @@ def _begin_attempt(
                     "attempt_id": str(attempt.id),
                 },
             )
-            return attempt.id
+            return _Begun(attempt_id=attempt.id)
     except (
         DBAPIError
     ):  # unique running attempt, or the database refused the transition (e.g. revoked in the meantime)
-        return None
+        return _Begun()
 
 
 def _run_cli(
@@ -439,17 +471,26 @@ def _run_cli(
             )
         remote_id = str(start.result.get("id") or "")
         if not start.ok or not remote_id:
+            # An explicit CLI error means nothing started. A timeout / unreadable answer means we cannot know: say so
+            # loudly (never retried blindly) so an operator checks the org's deployment status before requesting again.
+            unknown = start.ambiguous and not remote_id
+            code = "DEPLOY_STATE_UNKNOWN" if unknown else "DEPLOY_START_FAILED"
             _finalize(
                 ctx,
                 dep_id,
                 attempt_id,
                 ok=False,
-                code="DEPLOY_START_FAILED",
-                message=start.message or "Salesforce did not start the deployment.",
-                result=start.result,
+                code=code,
+                message=(
+                    "Salesforce did not answer the deployment start request, so it is UNKNOWN whether a deployment "
+                    "was started. Check Setup > Deployment Status in the target org before requesting a new deployment."
+                    if unknown
+                    else start.message or "Salesforce did not start the deployment."
+                ),
+                result={**start.result, "remote_state_unknown": unknown},
                 tail=start.raw_tail,
             )
-            return {"succeeded": False, "code": "DEPLOY_START_FAILED"}
+            return {"succeeded": False, "code": code}
         _record_remote(ctx, attempt_id, remote_id, (version.stdout or "").strip()[:40])
         ctx.event("Salesforce accepted the deployment", data={"sf_deploy_job_id": remote_id})
         report = cli.run_json(
