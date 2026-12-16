@@ -36,6 +36,10 @@ class SalesforceClient:
         self._on_unauthorized = on_unauthorized
         self._http = client or http.new_client()
 
+    @property
+    def access_token(self) -> str:
+        return self._token
+
     def close(self) -> None:
         self._http.close()
 

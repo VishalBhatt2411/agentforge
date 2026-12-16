@@ -18,6 +18,7 @@ from alembic.config import Config
 
 if TYPE_CHECKING:
     from .api_helpers import Api
+    from .fakes.cli import FakeCli
     from .fakes.salesforce import FakeSalesforce
 
 ADMIN_DSN = os.environ.get("TEST_DB_ADMIN_DSN", "postgresql://postgres@127.0.0.1:5544/postgres")
@@ -158,3 +159,15 @@ def sf() -> Iterator[FakeSalesforce]:
     sf_http.set_transport(fake.transport(), sleep=lambda _s: None)
     yield fake
     sf_http.set_transport(None)
+
+
+@pytest.fixture
+def cli() -> Iterator[FakeCli]:
+    from agentforge.integrations.salesforce import cli as sf_cli
+
+    from .fakes.cli import FakeCli
+
+    fake = FakeCli()
+    sf_cli.set_runner(fake)
+    yield fake
+    sf_cli.set_runner(None)

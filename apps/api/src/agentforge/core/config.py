@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     salesforce_scopes: str = "api refresh_token"
     salesforce_default_api_version: str = "68.0"
     sf_cli_path: str = "sf"
+    cli_workspace_root: str | None = None  # parent dir for per-job CLI workspaces (default: system temp)
     sf_cli_timeout_seconds: int = 1800
     salesforce_http_timeout_seconds: float = 30.0
 
