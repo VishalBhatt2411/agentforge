@@ -342,7 +342,14 @@ export function PackageTab({ project, currentSpec, packages, loading }: { projec
       {loading ? <SkeletonBlock rows={3} label="Loading packages" /> : null}
       {!loading && sorted.length === 0 ? (
         <Card>
-          <EmptyState title="No package generated yet" description="Approve the spec, then generate the package. Files, manifest and checksum appear here." />
+          <EmptyState
+            title="No package generated yet"
+            description={
+              currentSpec?.status === "approved"
+                ? `Spec v${currentSpec.version} is approved. ${can("generate.run") ? "Use Generate package above" : "Ask an Architect, Developer or QA to generate the package"}; files, manifest and checksum will appear here.`
+                : "Approve the spec first, then generate the package. Files, manifest and checksum appear here."
+            }
+          />
         </Card>
       ) : null}
       {sorted.length > 1 ? (

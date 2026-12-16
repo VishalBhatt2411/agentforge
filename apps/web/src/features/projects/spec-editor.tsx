@@ -110,7 +110,7 @@ function InputsEditor({ legend, items, onChange, errors, path }: { legend: strin
     <fieldset className="space-y-2">
       <legend className="text-[13px] font-medium">{legend}</legend>
       {items.map((it, i) => (
-        <div key={i} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[1fr_9rem_2fr_auto_auto] sm:items-start">
+        <div key={i} className="grid gap-3 rounded-md border border-line p-3 xl:grid-cols-[1fr_9rem_2fr_auto_auto] xl:items-start">
           <Text label="Name" mono value={it.name} onChange={(v) => set(i, { name: v })} error={errors[`${path}.${i}.name`]} />
           <Field label="Type">
             {(p) => (
@@ -143,7 +143,7 @@ function DataReqEditor({ items, onChange, errors, path }: { items: DataRequireme
     <fieldset className="space-y-2">
       <legend className="text-[13px] font-medium">Data requirements</legend>
       {items.map((d, i) => (
-        <div key={i} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[1fr_2fr_8rem_8rem_auto] sm:items-start">
+        <div key={i} className="grid gap-3 rounded-md border border-line p-3 xl:grid-cols-[1fr_2fr_8rem_8rem_auto] xl:items-start">
           <Text label="Object" mono value={d.object} onChange={(v) => set(i, { object: v })} error={errors[`${path}.${i}.object`]} />
           <Text label="Fields (comma separated)" mono value={d.fields.join(", ")} onChange={(v) => set(i, { fields: v.split(",").map((x) => x.trim()).filter(Boolean) })} error={errors[`${path}.${i}.fields`]} />
           <Field label="Access">
@@ -218,7 +218,7 @@ function ActionEditor({ a, index, onChange, onRemove, errors }: { a: SpecAction;
     <Card>
       <CardHeader as="h4" title={`Action ${index + 1}${a.label ? `: ${a.label}` : ""}`} actions={<RemoveButton label={`Remove action ${index + 1}`} onClick={onRemove} />} />
       <CardBody className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           <Text label="Key" mono value={a.key} onChange={(v) => onChange({ ...a, key: v })} error={errors[`${p}.key`]} />
           <Text label="Label" value={a.label} onChange={(v) => onChange({ ...a, label: v })} error={errors[`${p}.label`]} />
           <Field label="Implementation" hint="Prefer standard actions or Flow; Apex only when justified.">
@@ -272,7 +272,7 @@ export function SpecEditor({ draft, onChange, errors }: { draft: SpecDraft; onCh
       <Section title="Agent" description="Identity of the agent. The target API version is fixed by the project's org.">
         <Card>
           <CardBody className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3">
               <Text label="Developer name" mono hint="Salesforce API name" value={draft.agent.developer_name} onChange={(v) => onChange({ ...draft, agent: { ...draft.agent, developer_name: v } })} error={errors["agent.developer_name"]} />
               <Text label="Label" value={draft.agent.label} onChange={(v) => onChange({ ...draft, agent: { ...draft.agent, label: v } })} error={errors["agent.label"]} />
               <Text label="Target API version" mono value={draft.agent.target_api_version} onChange={(v) => onChange({ ...draft, agent: { ...draft.agent, target_api_version: v } })} error={errors["agent.target_api_version"]} />
@@ -326,7 +326,7 @@ export function SpecEditor({ draft, onChange, errors }: { draft: SpecDraft; onCh
 
       <Section title="Assumptions" description="Metadata the design assumes but could not verify against the org snapshot.">
         {draft.assumptions.map((a, i) => (
-          <div key={i} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[3fr_1fr_auto] sm:items-start">
+          <div key={i} className="grid gap-3 rounded-md border border-line p-3 lg:grid-cols-[3fr_1fr_auto] lg:items-start">
             <Text label="Statement" value={a.statement} onChange={(v) => onChange({ ...draft, assumptions: draft.assumptions.map((x, j) => (j === i ? { ...x, statement: v } : x)) })} error={errors[`assumptions.${i}.statement`]} />
             <Text label="Area" value={a.area} onChange={(v) => onChange({ ...draft, assumptions: draft.assumptions.map((x, j) => (j === i ? { ...x, area: v } : x)) })} error={errors[`assumptions.${i}.area`]} />
             <div className="pt-6">
@@ -341,7 +341,7 @@ export function SpecEditor({ draft, onChange, errors }: { draft: SpecDraft; onCh
 
       <Section title="Unresolved questions" description="Open questions. A blocking question prevents approval.">
         {draft.unresolved_questions.map((q, i) => (
-          <div key={i} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[1fr_auto_auto] sm:items-start">
+          <div key={i} className="grid gap-3 rounded-md border border-line p-3 lg:grid-cols-[1fr_auto_auto] lg:items-start">
             <Text label="Question" value={q.question} onChange={(v) => onChange({ ...draft, unresolved_questions: draft.unresolved_questions.map((x, j) => (j === i ? { ...x, question: v } : x)) })} error={errors[`unresolved_questions.${i}.question`]} />
             <div className="pt-6">
               <Checkbox label="Blocking" checked={q.blocking} onChange={(e) => onChange({ ...draft, unresolved_questions: draft.unresolved_questions.map((x, j) => (j === i ? { ...x, blocking: e.target.checked } : x)) })} />

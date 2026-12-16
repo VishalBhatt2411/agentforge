@@ -4,12 +4,16 @@ import { useEffect, useRef } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiErrorPanel } from "@/components/ApiErrorPanel";
+import { useInvalidate } from "@/lib/api/hooks";
 import { useJob, useJobEvents, isJobActive } from "@/lib/api/queries";
 import type { Job } from "@/lib/api/types";
 import { formatRelative } from "@/lib/format";
 import { JOB_TYPE_LABELS } from "@/lib/jobs-store";
 import { asRecord, asString } from "@/lib/narrow";
 import { cn } from "@/components/ui/cn";
+
+/** Query families whose contents a finished job can change (project status, spec/package lists, deployments). */
+const PIPELINE_KEYS = ["project", "projects", "specs", "packages", "requirements", "deployments", "dashboard"] as const;
 
 export function jobErrorText(job: Pick<Job, "error">): string | undefined {
   const e = asRecord(job.error);
@@ -22,6 +26,8 @@ export function jobErrorText(job: Pick<Job, "error">): string | undefined {
 /**
  * Live progress of a background job: status, latest events, failure reason. Polls only while the job is active.
  * `onFinished` fires once when the job reaches a terminal state (use it to refresh the data the job produced).
+ * Whatever a job produced can move the project through its pipeline, so the project record and its stage data are always
+ * refreshed too — otherwise the header status and the "Next:" hint stay stale until a manual reload.
  */
 export function JobProgress({
   jobId,
@@ -40,15 +46,17 @@ export function JobProgress({
   const active = isJobActive(job.data?.status);
   const events = useJobEvents(showEvents ? jobId : null, active);
   const fired = useRef<string | null>(null);
+  const invalidate = useInvalidate();
 
   const status = job.data?.status;
   const data = job.data;
   useEffect(() => {
     if (data && !isJobActive(data.status) && fired.current !== data.id) {
       fired.current = data.id;
+      for (const key of PIPELINE_KEYS) void invalidate(key);
       onFinished?.(data);
     }
-  }, [data, onFinished]);
+  }, [data, onFinished, invalidate]);
 
   if (!jobId) return null;
   if (job.isPending) return <Skeleton className="h-12 w-full" />;

@@ -3,7 +3,7 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { PageHeader } from "@/components/PageHeader";
@@ -16,6 +16,8 @@ import { useClientLookup, useConnectionLookup } from "@/features/common/lookups"
 import { useConnection, usePackages, useProject, useSpecs } from "@/lib/api/queries";
 import type { Package, SpecSummary } from "@/lib/api/types";
 import { humanize } from "@/lib/format";
+import { useSession } from "@/features/session/context";
+import type { Permission } from "@/lib/permissions";
 import { PROJECT_STAGES } from "@/lib/status";
 import { DeploymentsTab } from "./deployments-tab";
 import { PackageTab } from "./package-tab";
@@ -28,22 +30,30 @@ const TABS = ["requirements", "spec", "package", "validation", "tests", "deploym
 type TabId = (typeof TABS)[number];
 const isTab = (v: string | null): v is TabId => v !== null && (TABS as readonly string[]).includes(v);
 
-const NEXT_STEP: Record<string, { tab: TabId; text: string }> = {
-  draft: { tab: "requirements", text: "Add a requirement and analyze it." },
-  in_design: { tab: "spec", text: "Review and edit the agent spec, then approve it." },
-  design_approved: { tab: "package", text: "Generate the Salesforce package from the approved spec." },
-  generated: { tab: "validation", text: "Validate the generated package." },
-  validated: { tab: "tests", text: "Generate and run agent tests in a non-production org." },
-  tested: { tab: "deployments", text: "Request a deployment of the tested package." },
-  pending_approval: { tab: "deployments", text: "A deployment is waiting for an approver." },
+/** `perm` is what the step needs; `who` names the roles that hold it (the backend enforces it — this only words the hint). */
+const NEXT_STEP: Record<string, { tab: TabId; text: string; perm?: Permission; who?: string }> = {
+  draft: { tab: "requirements", text: "Add a requirement and analyze it.", perm: "generate.run", who: "an Architect, Developer or QA" },
+  in_design: { tab: "spec", text: "Review and edit the agent spec, then approve it.", perm: "specs.approve", who: "an Architect" },
+  design_approved: { tab: "package", text: "Generate the Salesforce package from the approved spec.", perm: "generate.run", who: "an Architect, Developer or QA" },
+  generated: { tab: "validation", text: "Validate the generated package.", perm: "generate.run", who: "an Architect, Developer or QA" },
+  validated: { tab: "tests", text: "Generate and run agent tests in a non-production org.", perm: "generate.run", who: "an Architect, Developer or QA" },
+  tested: { tab: "deployments", text: "Request a deployment of the tested package.", perm: "deployments.request", who: "an Architect or Developer" },
+  pending_approval: { tab: "deployments", text: "A deployment is waiting for an approver.", perm: "deployments.approve", who: "an Owner or Admin" },
   deployed: { tab: "deployments", text: "Deployed. Review the deployment record." },
   failed: { tab: "deployments", text: "The last stage failed. Review the details and re-run it." },
 };
 
+/** The "Next:" hint for a project status; `forWho` is set when the viewer's role cannot perform the step itself. */
+export function nextStepFor(status: string, can: (p: Permission) => boolean) {
+  const step = NEXT_STEP[status];
+  if (!step) return null;
+  return { tab: step.tab, text: step.text, forWho: step.perm && !can(step.perm) ? (step.who ?? null) : null };
+}
+
 function Stepper({ status }: { status: string }) {
   const idx = (PROJECT_STAGES as readonly string[]).indexOf(status);
   return (
-    <ol aria-label="Pipeline progress" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+    <ol aria-label="Pipeline progress" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4 min-[1400px]:grid-cols-8">
       {PROJECT_STAGES.map((s, i) => {
         const done = idx > i || status === "deployed";
         const current = idx === i && status !== "deployed";
@@ -52,7 +62,7 @@ function Stepper({ status }: { status: string }) {
             key={s}
             aria-current={current ? "step" : undefined}
             className={cn(
-              "flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs font-medium",
+              "flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-2 text-xs font-medium leading-tight",
               done && "border-transparent bg-ok-soft text-ok-soft-ink",
               current && "border-accent bg-accent-soft text-accent-soft-ink",
               !done && !current && "border-line bg-surface text-faint",
@@ -84,6 +94,7 @@ export function pickCurrentPackage(pkgs: Package[]): Package | undefined {
 export function ProjectWorkspace({ projectId }: { projectId: string }) {
   const router = useRouter();
   const params = useSearchParams();
+  const { can } = useSession();
   const project = useProject(projectId);
   const specs = useSpecs(projectId);
   const packages = usePackages(projectId);
@@ -91,7 +102,11 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
   const clientName = useClientLookup();
   const conns = useConnectionLookup();
   const tabParam = params.get("tab");
-  const tab: TabId = isTab(tabParam) ? tabParam : (NEXT_STEP[project.data?.status ?? "draft"]?.tab ?? "requirements");
+  // Land on the stage the project is at, but only once: when a background job moves the project forward the user must
+  // stay on the tab they are looking at (the "Next:" hint offers the jump) instead of being yanked to an empty one.
+  const [landing, setLanding] = useState<TabId | null>(null);
+  if (landing === null && project.data) setLanding(NEXT_STEP[project.data.status]?.tab ?? "requirements");
+  const tab: TabId = isTab(tabParam) ? tabParam : (landing ?? "requirements");
 
   const currentSpec = useMemo(() => pickCurrentSpec(specs.data ?? []), [specs.data]);
   const currentPackage = useMemo(() => pickCurrentPackage(packages.data ?? []), [packages.data]);
@@ -99,7 +114,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
   if (project.isPending) return <PageSkeleton />;
   if (project.isError) return <ApiErrorPanel error={project.error} title="Could not load the project" />;
   const p = project.data;
-  const next = NEXT_STEP[p.status];
+  const next = nextStepFor(p.status, can);
 
   function setTab(t: string) {
     const sp = new URLSearchParams(params.toString());
@@ -131,7 +146,15 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
       <Stepper status={p.status} />
       {next ? (
         <Alert tone={p.status === "failed" ? "danger" : "info"} className="mb-6">
-          <span className="font-medium">Next:</span> {next.text}{" "}
+          {next.forWho ? (
+            <>
+              <span className="font-medium">Next, for {next.forWho}:</span> {next.text}{" "}
+            </>
+          ) : (
+            <>
+              <span className="font-medium">Next:</span> {next.text}{" "}
+            </>
+          )}
           {tab !== next.tab ? (
             <button type="button" className="font-medium underline underline-offset-2" onClick={() => setTab(next.tab)}>
               Go to {next.tab}

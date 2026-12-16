@@ -55,6 +55,16 @@ describe("error coercion", () => {
   });
 });
 
+describe("unreachable API", () => {
+  it("explains what an UPSTREAM_UNAVAILABLE / SERVER_ERROR means in plain words", () => {
+    expect(hintFor("UPSTREAM_UNAVAILABLE")).toMatch(/cannot reach the AgentForge API/);
+    expect(hintFor("SERVER_ERROR")).toMatch(/failed on the server/);
+    const e = parseApiError(502, { error: { code: "UPSTREAM_UNAVAILABLE", message: "The AgentForge API is unreachable." } });
+    render(<ApiErrorPanel error={e} />);
+    expect(screen.getByText(/cannot reach the AgentForge API/)).toBeInTheDocument();
+  });
+});
+
 describe("ApiErrorPanel", () => {
   it("renders nothing without an error", () => {
     const { container } = render(<ApiErrorPanel error={null} />);

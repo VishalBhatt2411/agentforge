@@ -147,6 +147,9 @@ const HINTS: Record<string, string> = {
   CHECKSUM_CHANGED_AFTER_APPROVAL:
     "The package no longer matches what was approved. The approval is void; create a new deployment and request approval again.",
   PERMISSION_DENIED: "Your role does not allow this action.",
+  UPSTREAM_UNAVAILABLE:
+    "The web app is running but cannot reach the AgentForge API. Check that the API service is up (and that API_BASE_URL points at it), then retry.",
+  SERVER_ERROR: "Something failed on the server. Retry; if it keeps happening, check the server logs and quote the request id if one is shown.",
   STALE_VERSION: "Someone else changed this item. Reload it and re-apply your edit.",
   VERSION_CONFLICT: "Someone else changed this item. Reload it and re-apply your edit.",
   NOT_ALLOWED_IN_PRODUCTION: "This operation is not permitted against production orgs.",
