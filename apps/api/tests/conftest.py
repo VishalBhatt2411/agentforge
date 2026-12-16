@@ -50,6 +50,16 @@ def database_name() -> Iterator[str]:
     cfg = Config(str(API_ROOT / "alembic.ini"))
     cfg.set_main_option("script_location", str(API_ROOT / "src" / "agentforge" / "migrations"))
     command.upgrade(cfg, "head")
+    # The ``templates`` table is global (never truncated between tests): register the library once per database.
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from agentforge.templates.registry import sync_registry
+
+    engine = create_engine(owner_url)
+    with Session(engine) as session, session.begin():
+        sync_registry(session)
+    engine.dispose()
     # Provision LOGIN for the two least-privilege roles (cluster-global; idempotent).
     admin.execute("ALTER ROLE agentforge_app LOGIN PASSWORD 'agentforge_app'")
     admin.execute("ALTER ROLE agentforge_worker LOGIN PASSWORD 'agentforge_worker'")

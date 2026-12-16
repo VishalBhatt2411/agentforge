@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Render context for sales_productivity",
+  "type": "object",
+  "required": ["agent", "components", "actions", "guardrails", "generated"],
+  "properties": {
+    "agent": {
+      "type": "object",
+      "required": ["developer_name", "label", "purpose", "target_api_version"],
+      "properties": {
+        "developer_name": {"type": "string", "pattern": "^[A-Za-z](?:[A-Za-z0-9]|_(?!_))*[A-Za-z0-9]$|^[A-Za-z]$", "maxLength": 80},
+        "label": {"type": "string", "minLength": 1, "maxLength": 240},
+        "purpose": {"type": "string", "minLength": 1, "maxLength": 4000},
+        "target_api_version": {"type": "string", "pattern": "^\\d{2}\\.0$"}
+      }
+    },
+    "components": {"type": "array", "minItems": 1, "maxItems": 30},
+    "actions": {"type": "array", "maxItems": 60},
+    "guardrails": {"type": "array", "minItems": 1, "maxItems": 40},
+    "generated": {"type": "object", "required": ["spec_version"], "properties": {"spec_version": {"type": "integer", "minimum": 1}}}
+  }
+}

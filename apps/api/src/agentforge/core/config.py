@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # Storage
     storage_backend: Literal["local"] = "local"
     storage_local_root: str = ".localdata/storage"
+    template_library_path: str | None = None  # default: <repo>/template-library
 
     # Salesforce
     salesforce_client_id: str | None = None

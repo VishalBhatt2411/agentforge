@@ -171,3 +171,22 @@ class Team:
         assert runner.run_once("t")
         specs = self.api.get(f"/projects/{project['id']}/specs", self["VIEWER"], self.org).json()
         return self.api.get(f"/specs/{specs[0]['id']}", self["VIEWER"], self.org).json()
+
+    def approved_spec(self, sf, project: dict[str, Any]) -> dict[str, Any]:
+        spec = self.spec(sf, project)
+        r = self.api.post(f"/specs/{spec['id']}/approve", self["ARCHITECT"], self.org)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def package(self, sf, project: dict[str, Any], spec: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Approved spec -> generated package (runs the generation job)."""
+        from agentforge.worker import runner
+
+        spec = spec or self.approved_spec(sf, project)
+        r = self.api.post(
+            f"/projects/{project['id']}/generate", self["DEVELOPER"], self.org, json={"spec_id": spec["id"]}
+        )
+        assert r.status_code == 202, r.text
+        assert runner.run_once("t")
+        pkgs = self.api.get(f"/projects/{project['id']}/packages", self["VIEWER"], self.org).json()
+        return next(p for p in pkgs if p["spec_id"] == spec["id"])

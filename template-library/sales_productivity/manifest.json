@@ -1,0 +1,17 @@
+{
+  "template_key": "agentforce.internal.sales_productivity",
+  "version": "0.1.0",
+  "family": "sales_productivity",
+  "agent_family": "internal",
+  "api_min": "68.0",
+  "api_max": "68.999",
+  "verification": "unverified",
+  "description": "Internal sales-productivity employee agent as an Agentforce authoring bundle (Agent Script). UNVERIFIED: Agent Script syntax and bundle-meta shape have not been validated with `sf agent validate authoring-bundle` (ADR-0010).",
+  "input_schema": "input.schema.json",
+  "files": [
+    {"template": "files/agent.agent.j2", "output": "force-app/main/default/aiAuthoringBundles/{{ agent.developer_name }}/{{ agent.developer_name }}.agent", "kind": "agent_script"},
+    {"template": "files/bundle-meta.xml.j2", "output": "force-app/main/default/aiAuthoringBundles/{{ agent.developer_name }}/{{ agent.developer_name }}.bundle-meta.xml", "kind": "bundle_meta"},
+    {"template": "files/sfdx-project.json.j2", "output": "sfdx-project.json", "kind": "project"},
+    {"template": "files/README.md.j2", "output": "AGENTFORGE_README.md", "kind": "documentation"}
+  ]
+}
