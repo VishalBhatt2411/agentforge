@@ -32,6 +32,8 @@ uvicorn agentforge.main:app --reload     # http://localhost:8000/docs
 python -m agentforge.worker                               # background jobs (discovery, AI, generation, validation, deploy)
 python scripts/dev_token.py owner@demo.example.com        # dev bearer token for curl (ENVIRONMENT=local only)
 ```
+> Windows: keep `STORAGE_LOCAL_ROOT` short (e.g. `C:\afdata`); long paths can exceed MAX_PATH during package generation.
+
 Web: see [`apps/web/README.md`](apps/web/README.md).
 
 ## Quality gate

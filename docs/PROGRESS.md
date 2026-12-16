@@ -62,7 +62,7 @@ checksum, blockers and production-safeguard checklists, approve/reject/revoke/ex
 typed org-name confirmation for production), approvals inbox, deployments list, jobs, audit log, settings (members, invitations,
 tenant policy with typed confirmation, role matrix).
 - **Verified:** `eslint --max-warnings=0`, `tsc --noEmit`, 136 Vitest tests (incl. role-matrix parity with `domain/permissions.py`), `next build` — re-run independently by the lead. The API was also smoke-tested live (health, `/auth/me`, `/dashboard`) against the seeded dev database with a dev token.
-- **Not verified:** the UI has not been driven in a browser against the API; OIDC login/callback (unit-tested helpers only; needs a real IdP); accessibility not tool-audited.
+- **Not verified:** only the main golden path was driven in a browser (see "Browser UI pass"); OIDC login/callback (unit-tested helpers only; needs a real IdP); accessibility not tool-audited.
 - **Known gaps:** no list-jobs endpoint (Jobs page tracks jobs started from this browser + lookup by id); CSP still allows `'unsafe-inline'` scripts in production (nonce CSP is a follow-up); `npm audit` shows 2 findings in Next's bundled PostCSS (fix needs next@16); `npm ci` replaces the `node_modules` junction with a real folder inside OneDrive — re-link it (see `apps/web/README.md`).
 
 ## Security review (independent read-only review, 2026-12-16)
@@ -83,6 +83,23 @@ path, no cross-tenant path, no token in logs/argv/payloads). Findings and dispos
 | 11 | Low | CLI validators used `match` (`$` accepts trailing newline) | **Fixed** (`fullmatch`) |
 Not covered by the review: RLS grants against a live cluster (covered by the test suite), template-library integrity, prompt path beyond reading.
 Windows note: `subprocess.run(timeout)` kills only the direct child; a wrapper-spawned `node` may outlive a timed-out `sf` call (M10: process-tree kill).
+
+## Browser UI pass (2026-12-16)
+Driven by hand in the in-app browser against a real API + worker + `next dev` on the seeded dev database (dev login, six demo roles).
+Walked: login, org bootstrap, dashboard, clients, connect-org dialog, projects, requirements → analysis (worker job) → spec generate/approve →
+package generate (checksum, unverified-template banner, ZIP download) → static + CLI validation → deployment request (gate refusal shown) →
+submit → Admin approval dialog (full binding restated) → execute → worker pre-flight **blocked** with the approval kept → audit log; Viewer role gating.
+**Defects found and fixed:**
+| # | Defect | Fix |
+|---|---|---|
+| 1 | Every tenant call on first visit failed `ORG_HEADER_MISSING` (active org only defaulted in React state, never in the store the API client reads); in-memory fallback was never read | Session provider syncs the store before rendering children; `getActiveOrgId` reads the fallback |
+| 2 | Requirement analysis rendered empty (UI read the envelope instead of `analysis.document`); edit dialog edited the envelope | `analysisDocument()` helper |
+| 3 | **Offline analysis provider turned "must never delete records" into a *Delete records* capability** and missed inflected verbs (summarises, creates) | Negation-aware extraction (prohibitions become security restrictions) + inflection support; regression test |
+| 4 | An approved spec still showed "Not approvable yet"; long finding paths overflowed the page | Badge reflects status; `break-all` |
+**Environment finding:** on Windows the default package storage path can exceed MAX_PATH (260) (here because `%LOCALAPPDATA%` is virtualised), making package generation crash-loop with `FileNotFoundError [WinError 206]`. Workaround: set `STORAGE_LOCAL_ROOT` to a short path (e.g. `C:\afdata`). Open: shorten the storage key layout and/or use long-path (`\\?\`) paths.
+**Method caveats (not product behaviour):** the Salesforce org was a **clearly labelled fake connection row** inserted into the local dev DB, and the passing CLI validation evidence that let a deployment be requested was **fabricated in that dev DB** purely to view the approval screens (the product correctly refused the request without it: `TEMPLATES_UNVERIFIED`). No Salesforce contact was possible or made. The OIDC login path, real OAuth, discovery, real CLI validation/deploy and test runs were **not** exercised.
+**Not yet exercised in the UI:** tests tab, production flows (typed org-name confirmation), reject/revoke dialogs, members/invitations, tenant policy toggle, mobile layout, keyboard-only/screen-reader pass.
+UX polish backlog: stepper labels clip below ~900px; project header status lags until refetch; the "Next: Add a requirement…" hint can lag; an Owner sees "Run Analyze" text without the button (role lacks `generate.run`) — say so explicitly.
 
 ## Verified vs unverified
 | Item | State |

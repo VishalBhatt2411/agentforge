@@ -56,9 +56,12 @@ _ACTION_VERBS = {
     "reassign": True,
 }
 _VERB_RE = re.compile(
-    r"\b(" + "|".join(sorted(map(re.escape, _ACTION_VERBS), key=len, reverse=True)) + r")\b[^.;\n]{0,80}",
+    r"\b("
+    + "|".join(sorted(map(re.escape, _ACTION_VERBS), key=len, reverse=True))
+    + r")(?:s|es|d)?\b[^.;\n]{0,80}",
     re.I,
 )
+_NEGATION = re.compile(r"\b(never|not|no|cannot|can't|won't|don't|without|neither|nor)\b|n't\b", re.I)
 _RULE = re.compile(
     r"\b(must|should|only|never|always|at least|no more than|within \d+|required to|has to)\b", re.I
 )
@@ -98,9 +101,14 @@ def _analyze_requirement(req: LlmRequest) -> dict[str, Any]:
     )
 
     actions: list[dict[str, Any]] = []
+    prohibited: list[str] = []
     for clause in re.split(r"[,;.\n]|\band\b|\bthen\b", text, flags=re.I):
         m = _VERB_RE.search(clause)
         if m is None:
+            continue
+        if _NEGATION.search(clause[: m.start()]):
+            # "must never delete records" is a restriction, never a capability.
+            prohibited.append(re.sub(r"\s+", " ", clause).strip()[:300])
             continue
         verb = m.group(1).lower()
         phrase = re.sub(r"\s+", " ", m.group(0)).strip()
@@ -171,7 +179,7 @@ def _analyze_requirement(req: LlmRequest) -> dict[str, Any]:
         "actions": actions,
         "business_rules": pick(_RULE),
         "exception_scenarios": pick(_EXCEPTION),
-        "security_restrictions": pick(_SECURITY),
+        "security_restrictions": _uniq([*prohibited, *pick(_SECURITY)], 10),
         "success_criteria": pick(_SUCCESS),
         "out_of_scope": pick(_SCOPE_OUT),
         "ambiguities": ambiguities,

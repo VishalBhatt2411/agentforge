@@ -83,7 +83,7 @@ export function ValidationResults({ run: v }: { run: ValidationRun }) {
                     <td className="px-3 py-2 font-mono text-xs">{asString(c["name"])}</td>
                     <td className="px-3 py-2">
                       {asString(c["detail"])}
-                      {asString(c["path"]) ? <code className="ml-2 font-mono text-[11px] text-faint">{asString(c["path"])}</code> : null}
+                      {asString(c["path"]) ? <code className="ml-2 break-all font-mono text-[11px] text-faint">{asString(c["path"])}</code> : null}
                     </td>
                   </tr>
                 ))}

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 const KEY = "af.activeOrg";
 const listeners = new Set<() => void>();
+let memory: string | null = null; // fallback when localStorage is unavailable
 
 function read(): string | null {
   if (typeof window === "undefined") return null;
@@ -15,21 +16,20 @@ function read(): string | null {
 }
 
 export function getActiveOrgId(): string | null {
-  return read();
+  return read() ?? memory;
 }
 
 export function setActiveOrgId(id: string | null): void {
   try {
     if (id) window.localStorage.setItem(KEY, id);
     else window.localStorage.removeItem(KEY);
+    memory = null;
   } catch {
     /* storage unavailable (private mode) — the in-memory value below still works for this tab */
     memory = id;
   }
   listeners.forEach((l) => l());
 }
-
-let memory: string | null = null;
 
 function subscribe(cb: () => void): () => void {
   listeners.add(cb);

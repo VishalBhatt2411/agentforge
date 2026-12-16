@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -30,11 +30,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [qc],
   );
 
+  const active = useMemo(() => me.data?.memberships.filter((m) => m.status === "active") ?? [], [me.data]);
+  const membership = active.find((m) => m.organization_id === stored) ?? active[0];
+  // The API client reads the active organization from the store, so the store must hold the resolved membership
+  // (first visit: nothing stored yet) before any tenant-scoped query is allowed to run.
+  const storeInSync = !membership || membership.organization_id === stored;
+  useEffect(() => {
+    if (membership && !storeInSync) setActiveOrgId(membership.organization_id);
+  }, [membership, storeInSync]);
+
   const value = useMemo<SessionValue | null>(() => {
-    if (!me.data) return null;
-    const active = me.data.memberships.filter((m) => m.status === "active");
-    const membership = active.find((m) => m.organization_id === stored) ?? active[0];
-    if (!membership || !isRole(membership.role)) return null;
+    if (!me.data || !membership || !isRole(membership.role)) return null;
     return {
       me: me.data,
       memberships: active,
@@ -45,7 +51,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setOrg,
       can: buildCan(membership.role),
     };
-  }, [me.data, stored, setOrg]);
+  }, [me.data, active, membership, setOrg]);
 
   if (me.isPending) {
     return (
@@ -65,6 +71,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }
   if (!value) return <Onboarding me={me.data} />;
+  if (!storeInSync) {
+    return (
+      <div className="mx-auto max-w-5xl p-8">
+        <PageSkeleton />
+      </div>
+    );
+  }
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

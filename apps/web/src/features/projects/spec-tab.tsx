@@ -35,7 +35,15 @@ function FindingsPanel({ spec }: { spec: Spec }) {
         as="h3"
         title="Design rule findings"
         description="Deterministic rules decide whether this spec may be approved. They run on every save."
-        actions={spec.approvable ? <Badge tone="success">Approvable</Badge> : <Badge tone="danger">Not approvable yet</Badge>}
+        actions={
+          spec.status === "approved" ? (
+            <Badge tone="success">Approved</Badge>
+          ) : spec.approvable ? (
+            <Badge tone="success">Approvable</Badge>
+          ) : (
+            <Badge tone="danger">Not approvable yet</Badge>
+          )
+        }
       />
       <CardBody className="space-y-4">
         {spec.findings.length === 0 ? <p className="text-sm text-muted">No findings.</p> : null}
@@ -52,7 +60,7 @@ function FindingsPanel({ spec }: { spec: Spec }) {
                   <li key={`${f.code}-${i}`} className="rounded-md border border-line p-2.5 text-[13px]">
                     <span>{f.message}</span>{" "}
                     <code className="ml-1 rounded bg-code px-1 font-mono text-[11px] text-muted">{f.code}</code>
-                    {f.path ? <code className="ml-1 font-mono text-[11px] text-faint">{f.path}</code> : null}
+                    {f.path ? <code className="ml-1 break-all font-mono text-[11px] text-faint">{f.path}</code> : null}
                   </li>
                 ))}
               </ul>

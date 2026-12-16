@@ -127,8 +127,14 @@ function AddRequirement({ projectId, onAdded }: { projectId: string; onAdded: (r
   );
 }
 
+/** The API stores ``{provider, model, prompt, edited, warnings, document}``; the editable/displayable part is ``document``. */
+function analysisDocument(analysis: Record<string, unknown> | null | undefined): Record<string, unknown> {
+  const doc = analysis?.["document"];
+  return typeof doc === "object" && doc !== null && !Array.isArray(doc) ? (doc as Record<string, unknown>) : {};
+}
+
 function EditAnalysisDialog({ requirement, open, onOpenChange }: { requirement: Requirement; open: boolean; onOpenChange: (o: boolean) => void }) {
-  const [raw, setRaw] = useState(() => JSON.stringify(requirement.analysis ?? {}, null, 2));
+  const [raw, setRaw] = useState(() => JSON.stringify(analysisDocument(requirement.analysis), null, 2));
   const [parseError, setParseError] = useState<string | undefined>();
   const save = useApiMutation(
     (analysis: Record<string, unknown>, idem) =>
@@ -292,7 +298,7 @@ function RequirementDetail({ id, project, onOpenSpec }: { id: string; project: P
               }}
             />
           ) : null}
-          <AnalysisView analysis={r.analysis} />
+          <AnalysisView analysis={analysisDocument(r.analysis)} />
           {editing ? <EditAnalysisDialog requirement={r} open={editing} onOpenChange={setEditing} /> : null}
         </>
       ) : (

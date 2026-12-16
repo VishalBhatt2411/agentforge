@@ -218,3 +218,20 @@ def test_anthropic_provider_maps_failures_without_leaking_details() -> None:
         AnthropicProvider(
             api_key="k", model="m", client=_FakeAnthropic(SimpleNamespace(content=[], usage=None))
         ).complete_json(req)
+
+
+def test_heuristic_never_turns_a_prohibition_into_a_capability() -> None:
+    from agentforge.integrations.ai.base import LlmRequest
+    from agentforge.integrations.ai.heuristic import _analyze_requirement
+
+    text = (
+        "As a sales rep I want an agent that summarises an Opportunity, drafts a follow-up email for the primary Contact, "
+        "and creates a follow-up Task after I confirm. It must never delete records and must ask for confirmation."
+    )
+    doc = _analyze_requirement(
+        LlmRequest("requirement_analysis@1", "", "", "analysis", {}, context={"text": text})
+    )
+    names = {a["name"].lower() for a in doc["actions"]}
+    assert not any("delete" in n for n in names)
+    assert any(n.startswith("summarise") for n in names) and any(n.startswith("create") for n in names)
+    assert any("delete" in r.lower() for r in doc["security_restrictions"])
