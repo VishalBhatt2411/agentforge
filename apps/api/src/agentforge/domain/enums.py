@@ -119,6 +119,7 @@ class JobType(StrEnum):
     RUN_TESTS = "testing.run_tests"
     DEPLOY_VALIDATE = "deployment.validate"
     DEPLOY_EXECUTE = "deployment.execute"
+    DEPLOY_RECONCILE = "deployment.reconcile"
 
 
 class TemplateStatus(StrEnum):

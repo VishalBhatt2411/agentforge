@@ -16,7 +16,9 @@ from agentforge.db.models import Job, JobEvent
 from agentforge.domain.enums import JobType
 
 # Jobs that must never be blindly re-run after a crash: they may have caused remote side effects.
-NON_REQUEUEABLE = frozenset({JobType.DEPLOY_EXECUTE, JobType.DEPLOY_VALIDATE, JobType.RUN_TESTS})
+NON_REQUEUEABLE = frozenset(
+    {JobType.DEPLOY_EXECUTE, JobType.DEPLOY_VALIDATE, JobType.RUN_TESTS}
+)  # DEPLOY_RECONCILE is read-only: safe to requeue
 
 
 def enqueue(

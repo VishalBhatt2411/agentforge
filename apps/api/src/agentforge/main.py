@@ -149,6 +149,7 @@ def create_app() -> FastAPI:
 def _api_router() -> APIRouter:
     from agentforge.modules.audit.router import router as audit_router
     from agentforge.modules.clients.router import router as clients_router
+    from agentforge.modules.deployments.router import router as deployments_router
     from agentforge.modules.design.router import router as design_router
     from agentforge.modules.generation.router import router as generation_router
     from agentforge.modules.jobs.router import router as jobs_router
@@ -170,6 +171,7 @@ def _api_router() -> APIRouter:
         generation_router,
         validation_router,
         testing_router,
+        deployments_router,
     ):
         api.include_router(r)
     return api

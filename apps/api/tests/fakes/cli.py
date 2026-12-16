@@ -10,7 +10,37 @@ from typing import Any
 
 from agentforge.integrations.salesforce.cli import CliResult
 
-FAKE_JOB_ID = "0AfFAKE000000001AAA"
+FAKE_JOB_ID = "0AfFAKE00000001AAA"
+START_JOB_ID = "0AfSTART0000001AAA"
+QUICK_JOB_ID = "0AfQUICK0000001AAA"
+
+SUCCESS_REPORT: dict[str, Any] = {
+    "status": "Succeeded",
+    "numberComponentsTotal": 2,
+    "numberComponentsDeployed": 2,
+    "numberComponentErrors": 0,
+    "details": {
+        "componentSuccesses": [
+            {"fullName": "Sales_Copilot", "componentType": "AiAuthoringBundle"},
+            {"fullName": "sfdx-project", "componentType": "Package"},
+        ]
+    },
+}
+FAILED_REPORT: dict[str, Any] = {
+    "status": "Failed",
+    "numberComponentsTotal": 2,
+    "numberComponentsDeployed": 1,
+    "numberComponentErrors": 1,
+    "details": {
+        "componentFailures": [
+            {
+                "fullName": "Sales_Copilot",
+                "componentType": "AiAuthoringBundle",
+                "problem": "Invalid topic reference",
+            }
+        ]
+    },
+}
 
 
 def command_of(argv: list[str]) -> str:
@@ -41,6 +71,10 @@ class FakeCli:
     test_create_ok: bool = True
     test_results: dict[str, Any] | str | None = None  # None -> all pass; str -> raw (unparseable) stdout
     leak_token_in_output: str | None = None
+    deploy_start_ok: bool = True
+    report_script: list[dict[str, Any]] = field(
+        default_factory=list
+    )  # one per `deploy report`, then SUCCESS_REPORT
     calls: list[Call] = field(default_factory=list)
     on_call: Any = None  # optional hook(argv) -> CliResult | None
 
@@ -102,22 +136,16 @@ class FakeCli:
             )
         if cmd.startswith("project deploy quick"):
             if self.deploy_quick_ok:
-                return self._json(
-                    0,
-                    {
-                        "id": "0AfQUICK00000001AAA",
-                        "status": "Succeeded",
-                        "numberComponentsTotal": 2,
-                        "numberComponentsDeployed": 2,
-                        "numberComponentErrors": 0,
-                        "details": {
-                            "componentSuccesses": [
-                                {"fullName": "Sales_Copilot", "componentType": "AiAuthoringBundle"}
-                            ]
-                        },
-                    },
-                )
+                return self._json(0, {"id": QUICK_JOB_ID, "status": "Queued"})
             return self._json(1, {"status": "Failed"}, "Quick deploy failed")
+        if cmd.startswith("project deploy start"):
+            if self.deploy_start_ok:
+                return self._json(0, {"id": START_JOB_ID, "status": "Queued"})
+            return self._json(1, {}, "Could not start deployment")
+        if cmd.startswith("project deploy report"):
+            body = self.report_script.pop(0) if self.report_script else SUCCESS_REPORT
+            good = body.get("status") == "Succeeded"
+            return self._json(0 if good else 1, body, "" if good else "Deploy " + str(body.get("status")))
         if cmd.startswith("agent test create"):
             return self._json(
                 0 if self.test_create_ok else 1,

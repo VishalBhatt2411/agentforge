@@ -43,17 +43,25 @@ def _load(
         return run, pkg, name, conn, project.template_family
 
 
-def read_verified_package(pkg: Package) -> dict[str, bytes]:
-    """Read from storage and PROVE the bytes still hash to the recorded checksum (tamper detection)."""
+def recompute_package(pkg: Package) -> tuple[str | None, dict[str, bytes]]:
+    """Read the package from storage and recompute its checksum. ``(None, {})`` when it cannot be read."""
     try:
         files = get_store().read_package(pkg.storage_prefix)
-    except StorageError as exc:
-        raise PermanentJobError("Package files are missing from storage.", code="PACKAGE_MISSING") from exc
+    except StorageError:
+        return None, {}
     hashes = {p: sha256_hex(d) for p, d in files.items()}
-    if (
-        package_checksum(files=hashes, api_version=pkg.api_version, template_set=dict(pkg.template_set))
-        != pkg.checksum
-    ):
+    checksum = package_checksum(
+        files=hashes, api_version=pkg.api_version, template_set=dict(pkg.template_set)
+    )
+    return checksum, files
+
+
+def read_verified_package(pkg: Package) -> dict[str, bytes]:
+    """Read from storage and PROVE the bytes still hash to the recorded checksum (tamper detection)."""
+    checksum, files = recompute_package(pkg)
+    if checksum is None:
+        raise PermanentJobError("Package files are missing from storage.", code="PACKAGE_MISSING")
+    if checksum != pkg.checksum:
         raise PermanentJobError("Stored package no longer matches its checksum.", code="PACKAGE_TAMPERED")
     return files
 
@@ -210,7 +218,7 @@ def _cli(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
         "org_type": session.org_type.value,
         "sf_org_id": session.sf_org_id,
         "api_version": session.api_version,
-        "summary": _summarize(outcome.result),
+        "summary": summarize_deploy_result(outcome.result),
         "tail": outcome.raw_tail[-1500:] if not outcome.ok else "",
     }
     if kind == "cli_deploy_validate" and outcome.ok and not sf_job_id:
@@ -229,7 +237,7 @@ def _cli(ctx: JobContext, run_id: uuid.UUID) -> dict[str, Any]:
     return {"passed": results["passed"], "sf_job_id": sf_job_id}
 
 
-def _summarize(result: dict[str, Any]) -> dict[str, Any]:
+def summarize_deploy_result(result: dict[str, Any]) -> dict[str, Any]:
     raw_details = result.get("details")
     details: dict[str, Any] = raw_details if isinstance(raw_details, dict) else {}
     failures = details.get("componentFailures") or []

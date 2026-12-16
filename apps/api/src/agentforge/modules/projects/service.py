@@ -13,7 +13,7 @@ from agentforge.core.errors import Conflict, NotFound, PreconditionFailed
 from agentforge.db.models import Client, Project, Requirement, SfConnection
 from agentforge.domain.enums import ConnectionStatus, ProjectStatus
 from agentforge.domain.permissions import Permission
-from agentforge.domain.states import project_transition
+from agentforge.domain.states import project_advance_forward, project_transition
 from agentforge.modules.audit import service as audit
 from agentforge.modules.projects.documents import normalize_text
 from agentforge.modules.projects.schemas import ProjectCreate, ProjectUpdate, RequirementSummary
@@ -93,6 +93,14 @@ def update_project(ctx: Ctx, project: Project, body: ProjectUpdate) -> Project:
 def advance_project(project: Project, target: ProjectStatus) -> None:
     project.status = project_transition(ProjectStatus(project.status), target).value
     project.updated_at = datetime.now(UTC)
+
+
+def advance_project_forward(project: Project, target: ProjectStatus) -> None:
+    """Best-effort, forward-only progress marker (never raises, never moves a project backwards)."""
+    new = project_advance_forward(ProjectStatus(project.status), target)
+    if new.value != project.status:
+        project.status = new.value
+        project.updated_at = datetime.now(UTC)
 
 
 def add_requirement(

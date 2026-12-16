@@ -107,6 +107,35 @@ class PreflightFacts:
     extra: dict[str, str] = field(default_factory=dict)
 
 
+# Violations that mean *what was approved is no longer what would run*: the approval is dead and a new deployment +
+# approval is required. Anything else (connection offline, stale validation, policy toggled off…) is recoverable:
+# execution is blocked now, but the approval stays valid and the user may retry once the condition is fixed.
+INVALIDATING_CODES = frozenset(
+    {
+        "APPROVAL_MISSING",
+        "APPROVAL_NOT_APPROVED",
+        "APPROVAL_REVOKED",
+        "APPROVAL_DEPLOYMENT_MISMATCH",
+        "CHECKSUM_CHANGED_AFTER_APPROVAL",
+        "TARGET_CHANGED_AFTER_APPROVAL",
+        "SELF_APPROVAL_FORBIDDEN",
+        "APPROVER_NO_LONGER_AUTHORIZED",
+        "REQUESTER_NO_LONGER_AUTHORIZED",
+        "PACKAGE_TAMPERED",
+        "CONNECTION_ORG_CHANGED",
+        "LIVE_ORG_MISMATCH",
+        "ORG_TYPE_CHANGED",
+        "CONNECTION_ORG_TYPE_CHANGED",
+        "PRODUCTION_VALIDATION_CHECKSUM_MISMATCH",
+        "PRODUCTION_VALIDATION_ORG_MISMATCH",
+    }
+)
+
+
+def invalidates_approval(violations: list[Violation]) -> bool:
+    return any(v.code in INVALIDATING_CODES for v in violations)
+
+
 def evaluate_preflight(facts: PreflightFacts) -> list[Violation]:
     """Return every reason execution must NOT proceed. Empty list ⇒ safe to execute."""
     v: list[Violation] = []

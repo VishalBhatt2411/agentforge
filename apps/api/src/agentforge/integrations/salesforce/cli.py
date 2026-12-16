@@ -181,7 +181,40 @@ def deploy_validate(
     ]
 
 
-def deploy_quick(*, alias: str, job_id: str, api_version: str, wait_minutes: int) -> list[str]:
+def deploy_start(
+    *,
+    alias: str,
+    source_dir: str,
+    api_version: str,
+    test_level: TestLevel,
+    async_run: bool = True,
+    wait_minutes: int = 30,
+) -> list[str]:
+    """Direct (non-production) deploy. ``--async`` returns the remote job id immediately so it can be persisted
+    before anything long-running happens (crash-safe reconciliation)."""
+    if not _REL_DIR.match(source_dir) or not 1 <= wait_minutes <= 240:
+        raise CliError("invalid deploy arguments")
+    return [
+        *_sf(),
+        "project",
+        "deploy",
+        "start",
+        "--target-org",
+        _alias(alias),
+        "--source-dir",
+        source_dir,
+        "--api-version",
+        _version(api_version),
+        "--test-level",
+        test_level,
+        *(["--async"] if async_run else ["--wait", str(wait_minutes)]),
+        "--json",
+    ]
+
+
+def deploy_quick(
+    *, alias: str, job_id: str, api_version: str, wait_minutes: int = 30, async_run: bool = False
+) -> list[str]:
     if not 1 <= wait_minutes <= 240:
         raise CliError("invalid wait")
     return [
@@ -195,13 +228,14 @@ def deploy_quick(*, alias: str, job_id: str, api_version: str, wait_minutes: int
         _job_id(job_id),
         "--api-version",
         _version(api_version),
-        "--wait",
-        str(wait_minutes),
+        *(["--async"] if async_run else ["--wait", str(wait_minutes)]),
         "--json",
     ]
 
 
-def deploy_report(*, alias: str, job_id: str) -> list[str]:
+def deploy_report(*, alias: str, job_id: str, wait_minutes: int | None = None) -> list[str]:
+    if wait_minutes is not None and not 1 <= wait_minutes <= 240:
+        raise CliError("invalid wait")
     return [
         *_sf(),
         "project",
@@ -211,6 +245,7 @@ def deploy_report(*, alias: str, job_id: str) -> list[str]:
         _alias(alias),
         "--job-id",
         _job_id(job_id),
+        *(["--wait", str(wait_minutes)] if wait_minutes else []),
         "--json",
     ]
 

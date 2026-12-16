@@ -80,3 +80,16 @@ def project_transition(current: ProjectStatus, target: ProjectStatus) -> Project
     if not project_can_move(current, target):
         raise IllegalTransitionError("project", current, target)
     return target
+
+
+def project_advance_forward(current: ProjectStatus, target: ProjectStatus) -> ProjectStatus:
+    """Best-effort progress marker: move to ``target`` only if that is strictly forward and legal, else stay put.
+
+    Used where a side effect (validation passed, deployment succeeded) should advance the project but must never
+    drag a later-stage project backwards or raise.
+    """
+    if current is ProjectStatus.FAILED or current not in _PROJECT_ORDER or target not in _PROJECT_ORDER:
+        return current
+    if _PROJECT_ORDER.index(target) > _PROJECT_ORDER.index(current) and project_can_move(current, target):
+        return target
+    return current
