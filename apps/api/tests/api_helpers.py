@@ -63,6 +63,9 @@ class Api:
     def patch(self, path: str, actor: Actor | None, org: Any = None, json: Any = None, **kw: Any):
         return self.request("PATCH", path, actor, org, json=json, **kw)
 
+    def put(self, path: str, actor: Actor | None, org: Any = None, json: Any = None, **kw: Any):
+        return self.request("PUT", path, actor, org, json=json, **kw)
+
     def delete(self, path: str, actor: Actor | None, org: Any = None, **kw: Any):
         return self.request("DELETE", path, actor, org, **kw)
 
@@ -116,3 +119,16 @@ class Team:
         )
         assert cb.status_code == 201, cb.text
         return cb.json()
+
+    def project(self, sf, name: str = "Sales Copilot") -> dict[str, Any]:
+        """Client + connected sandbox + project, returned as ProjectOut (plus the connection id)."""
+        client_id = self.client(f"Client-{uuid.uuid4().hex[:6]}")
+        conn = self.connect(sf, client_id)
+        r = self.api.post(
+            "/projects",
+            self["ARCHITECT"],
+            self.org,
+            json={"client_id": client_id, "connection_id": conn["id"], "name": name},
+        )
+        assert r.status_code == 201, r.text
+        return {**r.json(), "connection": conn}
