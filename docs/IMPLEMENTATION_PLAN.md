@@ -4,6 +4,8 @@ Principle: finish each milestone with tests and a demonstrable state before star
 **Salesforce lifecycle** (M0), not the UI. Status is tracked in `docs/PROGRESS.md`; requirement mapping in `docs/TRACEABILITY.md`.
 
 ## Milestones
+Status (2026-12-16): M0–M9 done (against fakes; see PROGRESS.md), M10 not started.
+
 | # | Milestone | Deliverables | Exit gate |
 |---|---|---|---|
 | **M0** | Foundation & contract | Monorepo, git, CLAUDE.md, ADRs, settings, DB roles, migrations, RLS, error model, logging, health, CI scripts | Tenant-isolation tests pass as non-privileged role; `check` script green |

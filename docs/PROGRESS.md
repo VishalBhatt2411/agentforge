@@ -4,8 +4,8 @@
 > what was only *written*, and what is *unknown*.
 
 ## Current status
-- **Date:** 2026-12-16 · **Milestones:** M0–M8 done (backend complete, tested against fakes); M9 backend (dashboard + OpenAPI export) done; **web app: see "Web app" below**; M10 (live-org proving, hardening) **not started**.
-- Backend: **283 tests passing**, 93% coverage overall (94% on `domain/` + `modules/`, gate ≥ 85%), `ruff` + `ruff format` + `mypy --strict` clean (102 files).
+- **Date:** 2026-12-16 · **Milestones:** M0–M8 done (backend complete, tested against fakes); M9 backend (dashboard + OpenAPI export) done; **web app built (see "Web app")**; M10 (live-org proving, hardening) **not started**.
+- Backend: **295 tests passing** (one transient 500 in `test_packages_are_tenant_isolated` appeared once during a 31-minute, heavily contended full run and did not reproduce in isolation or in the module run — watch for flakiness), 93% coverage overall (≥ 85% on `domain/` + `modules/`), `ruff` + `ruff format` + `mypy --strict` clean (102 files).
 - Salesforce integration (REST, OAuth, CLI) is exercised **only against in-repo fakes** (`tests/fakes/salesforce.py`, `tests/fakes/cli.py`); nothing has touched a live org.
 - Local data: the private dev Postgres (port 5544) also holds a seeded `agentforge` dev database with the "Demo Partners" tenant (`scripts/seed.ps1 -Demo`).
 
@@ -51,10 +51,19 @@ automated fetches → Agent Script syntax **unverified** (ADR-0010/0014).
 
 ## Milestone checklist
 (☐ not started · ◐ partial · ☑ done & verified against fakes). Details in IMPLEMENTATION_PLAN.md.
-- M0 ☑ · M1 ☑ · M2 ☑ · M3 ☑ · M4 ☑ · M5 ☑ · M6 ☑ · M7 ☑ · M8 ☑ · M9 ◐ (backend ☑; web app below) · M10 ☐
+- M0 ☑ · M1 ☑ · M2 ☑ · M3 ☑ · M4 ☑ · M5 ☑ · M6 ☑ · M7 ☑ · M8 ☑ · M9 ☑ (backend + web; web not run against a live IdP/org) · M10 ☐
 
 ## Web app
-(Filled in from the frontend build report — see the end of this file once updated.)
+`apps/web` (Next.js 15, React, TypeScript strict, Tailwind, TanStack Query, generated OpenAPI types). Browser → Next BFF proxy → API:
+the bearer token lives in an httpOnly cookie, the browser never sees it; proxy has header allow-lists, origin/CSRF checks, path validation.
+Screens: shell + org switcher, dashboard, clients + connections (connect/discover/inventory/deploy flag), projects workspace
+(requirements, spec editor, package viewer/ZIP, validation, tests, deployments), **deployment approval screen** (binding card with full
+checksum, blockers and production-safeguard checklists, approve/reject/revoke/execute/reconcile dialogs restating checksum + org + environment,
+typed org-name confirmation for production), approvals inbox, deployments list, jobs, audit log, settings (members, invitations,
+tenant policy with typed confirmation, role matrix).
+- **Verified:** `eslint --max-warnings=0`, `tsc --noEmit`, 136 Vitest tests (incl. role-matrix parity with `domain/permissions.py`), `next build` — re-run independently by the lead. The API was also smoke-tested live (health, `/auth/me`, `/dashboard`) against the seeded dev database with a dev token.
+- **Not verified:** the UI has not been driven in a browser against the API; OIDC login/callback (unit-tested helpers only; needs a real IdP); accessibility not tool-audited.
+- **Known gaps:** no list-jobs endpoint (Jobs page tracks jobs started from this browser + lookup by id); CSP still allows `'unsafe-inline'` scripts in production (nonce CSP is a follow-up); `npm audit` shows 2 findings in Next's bundled PostCSS (fix needs next@16); `npm ci` replaces the `node_modules` junction with a real folder inside OneDrive — re-link it (see `apps/web/README.md`).
 
 ## Security review (independent read-only review, 2026-12-16)
 Approval binding, tenant isolation, secret handling, CLI argv/path handling, JWT/OAuth were reviewed and found sound (no double-execution
