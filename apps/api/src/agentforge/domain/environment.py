@@ -87,22 +87,74 @@ def production_violations(
     now = now or datetime.now(UTC)
     found: list[Violation] = []
     if not policy.production_deployments_enabled:
-        found.append(Violation("PRODUCTION_DISABLED_BY_POLICY", "Production deployments are disabled for this organization."))
+        found.append(
+            Violation(
+                "PRODUCTION_DISABLED_BY_POLICY", "Production deployments are disabled for this organization."
+            )
+        )
     if not connection_deploy_enabled:
-        found.append(Violation("PRODUCTION_CONNECTION_NOT_ENABLED", "Deployments are not enabled on this production connection."))
+        found.append(
+            Violation(
+                "PRODUCTION_CONNECTION_NOT_ENABLED",
+                "Deployments are not enabled on this production connection.",
+            )
+        )
     if validation is None or not validation.passed:
-        found.append(Violation("PRODUCTION_VALIDATION_MISSING", "A successful check-only validation against this org is required."))
+        found.append(
+            Violation(
+                "PRODUCTION_VALIDATION_MISSING",
+                "A successful check-only validation against this org is required.",
+            )
+        )
     else:
         if validation.package_checksum != package_checksum:
-            found.append(Violation("PRODUCTION_VALIDATION_CHECKSUM_MISMATCH", "The validation was run for a different package."))
+            found.append(
+                Violation(
+                    "PRODUCTION_VALIDATION_CHECKSUM_MISMATCH",
+                    "The validation was run for a different package.",
+                )
+            )
         if validation.sf_org_id != sf_org_id:
-            found.append(Violation("PRODUCTION_VALIDATION_ORG_MISMATCH", "The validation was run against a different org."))
+            found.append(
+                Violation(
+                    "PRODUCTION_VALIDATION_ORG_MISMATCH", "The validation was run against a different org."
+                )
+            )
         if not validation.sf_job_id:
-            found.append(Violation("PRODUCTION_VALIDATION_NO_JOB", "The validation has no Salesforce job id to quick-deploy."))
+            found.append(
+                Violation(
+                    "PRODUCTION_VALIDATION_NO_JOB", "The validation has no Salesforce job id to quick-deploy."
+                )
+            )
         if validation.finished_at is None or now - validation.finished_at > policy.effective_freshness():
-            found.append(Violation("PRODUCTION_VALIDATION_STALE", "The validation is older than the freshness window; re-validate."))
+            found.append(
+                Violation(
+                    "PRODUCTION_VALIDATION_STALE",
+                    "The validation is older than the freshness window; re-validate.",
+                )
+            )
     if tests is None or not tests.passed or tests.package_checksum != package_checksum:
-        found.append(Violation("PRODUCTION_TESTS_MISSING", "Agent tests must pass for this exact package in a non-production org."))
+        found.append(
+            Violation(
+                "PRODUCTION_TESTS_MISSING",
+                "Agent tests must pass for this exact package in a non-production org.",
+            )
+        )
     elif tests.org_type is OrgType.PRODUCTION:
         found.append(Violation("PRODUCTION_TESTS_WRONG_ENV", "Agent tests must not be run in production."))
     return found
+
+
+_CHECKSUM_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"
+
+
+def to_18_char_id(sf_id: str) -> str:
+    """Normalise a 15-character Salesforce id to its case-insensitive 18-character form (idempotent)."""
+    if len(sf_id) == 18:
+        return sf_id
+    if len(sf_id) != 15 or not sf_id.isalnum():
+        raise ValueError("not a Salesforce id")
+    suffix = ""
+    for chunk in (sf_id[0:5], sf_id[5:10], sf_id[10:15]):
+        suffix += _CHECKSUM_ALPHABET[sum(1 << i for i, c in enumerate(chunk) if c.isupper())]
+    return sf_id + suffix

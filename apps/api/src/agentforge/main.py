@@ -21,7 +21,9 @@ from agentforge.core.logging import configure_logging, request_id_var
 log = logging.getLogger("agentforge")
 
 
-def _error_body(request: Request, code: str, message: str, details: object | None = None) -> dict[str, object]:
+def _error_body(
+    request: Request, code: str, message: str, details: object | None = None
+) -> dict[str, object]:
     return {
         "error": {
             "code": code,
@@ -57,12 +59,20 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Organization-Id", "Idempotency-Key", "X-Request-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Organization-Id",
+            "Idempotency-Key",
+            "X-Request-ID",
+        ],
         expose_headers=["X-Request-ID"],
     )
 
     @app.middleware("http")
-    async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    async def request_context(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
         rid = request.headers.get("X-Request-ID") or uuid.uuid4().hex
         if len(rid) > 64:
             rid = uuid.uuid4().hex
@@ -81,7 +91,9 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(AgentForgeError)
     async def handle_domain_error(request: Request, exc: AgentForgeError) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content=_error_body(request, exc.code, exc.message, exc.details))
+        return JSONResponse(
+            status_code=exc.status_code, content=_error_body(request, exc.code, exc.message, exc.details)
+        )
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -90,7 +102,9 @@ def create_app() -> FastAPI:
         ]
         return JSONResponse(
             status_code=422,
-            content=_error_body(request, "VALIDATION_FAILED", "The request is invalid.", {"errors": problems}),
+            content=_error_body(
+                request, "VALIDATION_FAILED", "The request is invalid.", {"errors": problems}
+            ),
         )
 
     @app.exception_handler(Exception)
@@ -112,10 +126,12 @@ def create_app() -> FastAPI:
         try:
             check_database()
             checks["database"] = "ok"
-        except Exception:  # noqa: BLE001 - report, never raise
+        except Exception:
             checks["database"] = "unavailable"
         ok = all(v == "ok" for v in checks.values())
-        return JSONResponse(status_code=200 if ok else 503, content={"status": "ok" if ok else "degraded", "checks": checks})
+        return JSONResponse(
+            status_code=200 if ok else 503, content={"status": "ok" if ok else "degraded", "checks": checks}
+        )
 
     app.include_router(health)
     app.include_router(_api_router(), prefix="/api/v1")
@@ -124,11 +140,13 @@ def create_app() -> FastAPI:
 
 def _api_router() -> APIRouter:
     from agentforge.modules.audit.router import router as audit_router
+    from agentforge.modules.clients.router import router as clients_router
     from agentforge.modules.jobs.router import router as jobs_router
+    from agentforge.modules.salesforce.router import router as salesforce_router
     from agentforge.modules.tenancy.router import router as tenancy_router
 
     api = APIRouter()
-    for r in (tenancy_router, audit_router, jobs_router):
+    for r in (tenancy_router, audit_router, jobs_router, clients_router, salesforce_router):
         api.include_router(r)
     return api
 

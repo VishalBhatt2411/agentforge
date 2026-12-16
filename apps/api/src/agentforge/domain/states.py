@@ -30,7 +30,9 @@ DEPLOYMENT_TRANSITIONS: dict[DeploymentStatus, frozenset[DeploymentStatus]] = {
 SPEC_TRANSITIONS: dict[SpecStatus, frozenset[SpecStatus]] = {
     SpecStatus.DRAFT: frozenset({SpecStatus.IN_REVIEW, SpecStatus.APPROVED, SpecStatus.SUPERSEDED}),
     SpecStatus.IN_REVIEW: frozenset({SpecStatus.DRAFT, SpecStatus.APPROVED, SpecStatus.SUPERSEDED}),
-    SpecStatus.APPROVED: frozenset({SpecStatus.SUPERSEDED}),  # approved specs are read-only except being superseded
+    SpecStatus.APPROVED: frozenset(
+        {SpecStatus.SUPERSEDED}
+    ),  # approved specs are read-only except being superseded
     SpecStatus.SUPERSEDED: frozenset(),
 }
 

@@ -37,8 +37,16 @@ class Api:
         self.client = client
         self.base = "/api/v1"
 
-    def request(self, method: str, path: str, actor: Actor | None, org: str | uuid.UUID | None = None,
-                json: Any = None, headers: dict[str, str] | None = None, **kw: Any):
+    def request(
+        self,
+        method: str,
+        path: str,
+        actor: Actor | None,
+        org: str | uuid.UUID | None = None,
+        json: Any = None,
+        headers: dict[str, str] | None = None,
+        **kw: Any,
+    ):
         h = dict(headers or {})
         if actor:
             h["Authorization"] = f"Bearer {actor.token}"
@@ -68,3 +76,43 @@ class Api:
         r = self.post(f"/organizations/{org}/members", owner, org, json={"email": member.email, "role": role})
         assert r.status_code == 201, r.text
         assert self.get("/auth/me", member).status_code == 200  # accepts the pending invitation
+
+
+class Team:
+    """An org with one actor per role, for permission-sensitive tests."""
+
+    ROLES = ("ADMIN", "ARCHITECT", "DEVELOPER", "QA", "VIEWER")
+
+    def __init__(self, api: Api) -> None:
+        self.api = api
+        self.owner = Actor(f"owner-{uuid.uuid4().hex[:6]}@example.com")
+        self.org = api.create_org(self.owner)
+        self.by_role: dict[str, Actor] = {"OWNER": self.owner}
+        for role in self.ROLES:
+            a = Actor(f"{role.lower()}-{uuid.uuid4().hex[:6]}@example.com")
+            api.add_member(self.owner, self.org, a, role)
+            self.by_role[role] = a
+
+    def __getitem__(self, role: str) -> Actor:
+        return self.by_role[role]
+
+    def client(self, name: str = "Globex") -> str:
+        r = self.api.post("/clients", self["ARCHITECT"], self.org, json={"name": name})
+        assert r.status_code == 201, r.text
+        return str(r.json()["id"])
+
+    def connect(self, sf, client_id: str, env: str = "sandbox", label: str = "Org") -> dict[str, Any]:
+        """Run the full OAuth dance against the fake and return the ConnectionOut."""
+        r = self.api.post(
+            f"/clients/{client_id}/salesforce/connect",
+            self["ARCHITECT"],
+            self.org,
+            json={"environment": env, "label": label},
+        )
+        assert r.status_code == 200, r.text
+        state = sf.capture_challenge(r.json()["authorize_url"])
+        cb = self.api.post(
+            "/salesforce/oauth/callback", self["ARCHITECT"], self.org, json={"code": sf.code, "state": state}
+        )
+        assert cb.status_code == 201, cb.text
+        return cb.json()

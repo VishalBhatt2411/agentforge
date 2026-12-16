@@ -11,7 +11,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
-organization_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("organization_id", default=None)
+organization_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "organization_id", default=None
+)
 job_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("job_id", default=None)
 deployment_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("deployment_id", default=None)
 
@@ -20,10 +22,14 @@ REDACTED = "[REDACTED]"
 _PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"),
     re.compile(r"(?i)((?:access|refresh|id)[_-]?token['\"]?\s*[:=]\s*['\"]?)[A-Za-z0-9._~+/=!-]{8,}"),
-    re.compile(r"(?i)((?:client[_-]?secret|api[_-]?key|password|secret|authorization)['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]{4,}"),
+    re.compile(
+        r"(?i)((?:client[_-]?secret|api[_-]?key|password|secret|authorization)['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]{4,}"
+    ),
     re.compile(r"(?i)(SF_ACCESS_TOKEN=)\S+"),
     re.compile(r"(?i)(sid=)[A-Za-z0-9!._-]{12,}"),
-    re.compile(r"\b(00D[A-Za-z0-9]{12,15}![A-Za-z0-9._]{20,})\b"),  # raw Salesforce session ids
+    re.compile(
+        r"\b00D[A-Za-z0-9]{12,15}![A-Za-z0-9._]{20,}"
+    ),  # raw Salesforce session ids (whole match is secret)
     re.compile(r"(?i)(code_verifier['\"]?\s*[:=]\s*['\"]?)[A-Za-z0-9._~-]{16,}"),
 ]
 _SENSITIVE_KEYS = re.compile(r"(?i)(token|secret|password|authorization|api[_-]?key|verifier|credential)")
@@ -51,7 +57,7 @@ class RedactingFilter(logging.Filter):
         try:
             record.msg = redact(record.getMessage())
             record.args = None
-        except Exception:  # noqa: BLE001 - never let logging crash the app
+        except Exception:
             record.msg = REDACTED
             record.args = None
         return True

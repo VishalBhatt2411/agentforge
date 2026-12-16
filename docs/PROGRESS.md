@@ -4,8 +4,9 @@
 > what was only *written*, and what is *unknown*.
 
 ## Current status
-- **Date:** 2026-12-16 · **Milestone in progress:** M0 → M1 (see IMPLEMENTATION_PLAN.md)
-- Repo initialised, source docs preserved in `docs/source/`, CLAUDE.md + ADR-0001…0013 written.
+- **Date:** 2026-12-16 · **Milestones done:** M0, M1 (tenancy/RLS/auth/audit/jobs API), M2 (clients + Salesforce connections), M3 (worker + discovery). **Next:** M4 (projects, requirements, AI Stage 1).
+- Backend: 150 tests passing (91% coverage), `ruff` and `mypy --strict` clean. Frontend not started.
+- Salesforce integration is exercised only against an in-repo fake (`tests/fakes/salesforce.py`); nothing has touched a live org.
 
 ## Original objectives (do not lose)
 1. Professional-grade Agentforce implementation platform for Salesforce partners (Doc 1 + Doc 2).
@@ -27,10 +28,13 @@ fetches → Agent Script syntax **unverified** (ADR-0010).
 | 2026-12-16 | OIDC + locked dev auth; envelope encryption; RLS roles design | 0004–0006 |
 | 2026-12-16 | Canonical spec + adapters; approval binding; AI provider port; template verification gate | 0007–0010 |
 | 2026-12-16 | Sync SQLAlchemy; OAuth callback via web app; frontend stack | 0011–0013 |
+| 2026-12-16 | Production connection `deploy_enabled` flag is OWNER-only (POLICY_MANAGE) and requires tenant policy on (ADR-0002 text corrected) | 0002 |
+| 2026-12-16 | Discovery runs long network I/O outside DB transactions; refreshed tokens persisted in a short follow-up txn | 0003 |
+| 2026-12-16 | Jobs that cannot be safely re-run (deploy/validate/test) are failed `LOST_WORKER` + `needs_reconciliation`, never auto-requeued | 0003, 0008 |
 
 ## Milestone checklist
 (☐ not started · ◐ partial · ☑ done & verified). Details of each in IMPLEMENTATION_PLAN.md.
-- M0 ◐ · M1 ☐ · M2 ☐ · M3 ☐ · M4 ☐ · M5 ☐ · M6 ☐ · M7 ☐ · M8 ☐ · M9 ☐ · M10 ☐
+- M0 ☑ · M1 ☑ · M2 ☑ (against fake SF) · M3 ☑ · M4 ☐ · M5 ☐ · M6 ☐ · M7 ☐ · M8 ☐ · M9 ☐ · M10 ☐
 
 ## Verified vs unverified
 | Item | State |
@@ -39,6 +43,8 @@ fetches → Agent Script syntax **unverified** (ADR-0010).
 | Salesforce OAuth / REST / Tooling / CLI flows on a live org | **Unverified** (no org available) |
 | Agent Script syntax, `.bundle-meta.xml`, Flow XML, test-spec YAML in templates | **Unverified** → gated (ADR-0010) |
 | Docker compose stack | **Unverified** (Docker unavailable) |
+| Agentforce readiness heuristic (Tooling sObject names such as `AiAuthoringBundle`) | **Unverified** guess — confirm on a live org (M10) |
+| Org-type classification (`IsSandbox` / `OrganizationType`) | Implemented per documented fields; **unverified** on live orgs |
 
 ## Open questions for the product owner
 1. IdP choice (Keycloak/Entra/Okta/Auth0) and hosting/KMS provider.

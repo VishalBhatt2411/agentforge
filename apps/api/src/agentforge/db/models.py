@@ -53,11 +53,15 @@ def jsonb(default: str = "'{}'::jsonb") -> Mapped[Any]:
     return mapped_column(JSONB, nullable=False, server_default=text(default))
 
 
-def tfk(*cols: str, parent: str, parent_cols: tuple[str, ...] | None = None, name: str | None = None) -> ForeignKeyConstraint:
+def tfk(
+    *cols: str, parent: str, parent_cols: tuple[str, ...] | None = None, name: str | None = None
+) -> ForeignKeyConstraint:
     """Composite tenant-aware FK: (organization_id, <col>) -> parent(organization_id, id)."""
     p_cols = parent_cols or ("id",) * len(cols)
     return ForeignKeyConstraint(
-        ["organization_id", *cols], [f"{parent}.organization_id", *[f"{parent}.{c}" for c in p_cols]], name=name
+        ["organization_id", *cols],
+        [f"{parent}.organization_id", *[f"{parent}.{c}" for c in p_cols]],
+        name=name,
     )
 
 
@@ -86,7 +90,9 @@ class Organization(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
-    production_deployments_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    production_deployments_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     allow_self_approval: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     validation_freshness_hours: Mapped[int] = mapped_column(Integer, nullable=False, server_default="72")
     created_at: Mapped[datetime] = ts()
@@ -125,7 +131,13 @@ class Invitation(Base):
     __table_args__ = (
         in_check("role", ["OWNER", "ADMIN", "ARCHITECT", "DEVELOPER", "QA", "VIEWER"], "ck_invitation_role"),
         in_check("status", ["pending", "accepted", "revoked", "expired"], "ck_invitation_status"),
-        Index("uq_invitation_pending", "organization_id", "email", unique=True, postgresql_where=text("status = 'pending'")),
+        Index(
+            "uq_invitation_pending",
+            "organization_id",
+            "email",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
         Index("ix_invitations_email", "email"),
     )
 
@@ -178,8 +190,14 @@ class SfConnection(Base):
         in_check("declared_org_type", ["sandbox", "developer_edition", "production"], "ck_sfconn_declared"),
         in_check("status", ["connected", "expired", "revoked", "error", "disconnected"], "ck_sfconn_status"),
         CheckConstraint("sf_org_id ~ '^00D[A-Za-z0-9]{12}([A-Za-z0-9]{3})?$'", name="ck_sfconn_orgid"),
-        Index("uq_sfconn_active_org", "organization_id", "client_id", "sf_org_id", unique=True,
-              postgresql_where=text("status <> 'disconnected'")),
+        Index(
+            "uq_sfconn_active_org",
+            "organization_id",
+            "client_id",
+            "sf_org_id",
+            unique=True,
+            postgresql_where=text("status <> 'disconnected'"),
+        ),
         Index("ix_sfconn_client", "organization_id", "client_id"),
     )
 
@@ -237,10 +255,14 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     agent_family: Mapped[str] = mapped_column(String(50), nullable=False, server_default="internal")
-    template_family: Mapped[str] = mapped_column(String(80), nullable=False, server_default="sales_productivity")
+    template_family: Mapped[str] = mapped_column(
+        String(80), nullable=False, server_default="sales_productivity"
+    )
     target_api_version: Mapped[str] = mapped_column(String(20), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, server_default="draft")
-    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")  # optimistic concurrency
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="1"
+    )  # optimistic concurrency
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = ts()
     updated_at: Mapped[datetime] = ts()
@@ -250,8 +272,17 @@ class Project(Base):
         UniqueConstraint("organization_id", "id", name="uq_projects_org_id"),
         in_check(
             "status",
-            ["draft", "in_design", "design_approved", "generated", "validated", "tested",
-             "pending_approval", "deployed", "failed"],
+            [
+                "draft",
+                "in_design",
+                "design_approved",
+                "generated",
+                "validated",
+                "tested",
+                "pending_approval",
+                "deployed",
+                "failed",
+            ],
             "ck_project_status",
         ),
         Index("ix_projects_org_status", "organization_id", "status"),
@@ -477,7 +508,16 @@ class TestCase(Base):
         UniqueConstraint("spec_id", "version", "test_name", name="uq_testcase_name"),
         in_check(
             "test_type",
-            ["positive", "negative", "boundary", "security", "permission", "hallucination", "multi_turn", "failure"],
+            [
+                "positive",
+                "negative",
+                "boundary",
+                "security",
+                "permission",
+                "hallucination",
+                "multi_turn",
+                "failure",
+            ],
             "ck_testcase_type",
         ),
     )
@@ -615,7 +655,12 @@ class DeploymentAttempt(Base):
         tfk("deployment_id", parent="deployments"),
         UniqueConstraint("organization_id", "id", name="uq_attempt_org_id"),
         in_check("status", ["running", "succeeded", "failed", "blocked"], "ck_attempt_status"),
-        Index("uq_attempt_one_running", "deployment_id", unique=True, postgresql_where=text("status = 'running'")),
+        Index(
+            "uq_attempt_one_running",
+            "deployment_id",
+            unique=True,
+            postgresql_where=text("status = 'running'"),
+        ),
     )
 
 
@@ -695,8 +740,26 @@ class AuditEvent(Base):
 # Tenant-owned tables that receive standard RLS (organization_id = app.current_org). `organizations` and
 # `memberships`/`users` have bespoke policies (see migration 0002).
 TENANT_TABLES: list[str] = [
-    "invitations", "clients", "sf_connections", "oauth_states", "org_inventory_snapshots", "projects",
-    "requirements", "agent_specs", "ai_calls", "generation_runs", "packages", "artifacts", "validation_runs",
-    "test_cases", "test_runs", "deployments", "approvals", "approval_revocations", "deployment_attempts",
-    "deployment_components", "job_events", "audit_events",
+    "invitations",
+    "clients",
+    "sf_connections",
+    "oauth_states",
+    "org_inventory_snapshots",
+    "projects",
+    "requirements",
+    "agent_specs",
+    "ai_calls",
+    "generation_runs",
+    "packages",
+    "artifacts",
+    "validation_runs",
+    "test_cases",
+    "test_runs",
+    "deployments",
+    "approvals",
+    "approval_revocations",
+    "deployment_attempts",
+    "deployment_components",
+    "job_events",
+    "audit_events",
 ]

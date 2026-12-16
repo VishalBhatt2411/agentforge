@@ -13,8 +13,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
-SCHEMA_VERSION = "1.0"
-REQUIREMENT_SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION: Literal["1.0"] = "1.0"
+REQUIREMENT_SCHEMA_VERSION: Literal["1.0"] = "1.0"
 
 _API_NAME = re.compile(r"^[A-Za-z](?:[A-Za-z0-9]|_(?!_))*[A-Za-z0-9]$|^[A-Za-z]$")
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
@@ -91,7 +91,9 @@ class AgentSection(Strict):
     @classmethod
     def _api_name(cls, v: str) -> str:
         if not is_valid_api_name(v):
-            raise ValueError("developer_name must be a valid Salesforce API name (letters, digits, single underscores)")
+            raise ValueError(
+                "developer_name must be a valid Salesforce API name (letters, digits, single underscores)"
+            )
         return v
 
 
@@ -132,7 +134,9 @@ class AgentAction(Strict):
     mutates_data: bool = False
     authorization: Literal["respect_running_user_access"] = "respect_running_user_access"
     rationale: Text | None = None
-    reuse_existing: ShortText | None = None  # e.g. an existing Flow/invocable action API name found in the org
+    reuse_existing: ShortText | None = (
+        None  # e.g. an existing Flow/invocable action API name found in the org
+    )
 
     @model_validator(mode="after")
     def _mutations_need_confirmation(self) -> AgentAction:

@@ -88,7 +88,13 @@ class EnvelopeCipher:
         ct = AESGCM(data_key).encrypt(nonce, plaintext, aad)
         wk = self._provider.wrap(data_key)
         return json.dumps(
-            {"v": ENVELOPE_VERSION, "kid": wk.key_id, "wk": _b64(wk.wrapped), "n": _b64(nonce), "ct": _b64(ct)},
+            {
+                "v": ENVELOPE_VERSION,
+                "kid": wk.key_id,
+                "wk": _b64(wk.wrapped),
+                "n": _b64(nonce),
+                "ct": _b64(ct),
+            },
             separators=(",", ":"),
         ).encode("ascii")
 
@@ -106,7 +112,9 @@ class EnvelopeCipher:
         """Re-wrap the data key under another provider/key without touching the payload ciphertext."""
         doc = json.loads(envelope)
         data_key = self._provider.unwrap(WrappedKey(doc["kid"], base64.b64decode(doc["wk"])))
-        AESGCM(data_key).decrypt(base64.b64decode(doc["n"]), base64.b64decode(doc["ct"]), aad)  # integrity check
+        AESGCM(data_key).decrypt(
+            base64.b64decode(doc["n"]), base64.b64decode(doc["ct"]), aad
+        )  # integrity check
         wk = new_provider.wrap(data_key)
         doc.update({"kid": wk.key_id, "wk": _b64(wk.wrapped)})
         return json.dumps(doc, separators=(",", ":")).encode("ascii")

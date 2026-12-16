@@ -17,10 +17,29 @@ ROLES = f"{APP}, {WORKER}"
 
 # Standard tenant tables: organization_id = current org. `jobs` gets an extra worker policy below.
 TENANT_TABLES = [
-    "invitations", "clients", "sf_connections", "oauth_states", "org_inventory_snapshots", "projects",
-    "requirements", "agent_specs", "ai_calls", "generation_runs", "packages", "artifacts", "validation_runs",
-    "test_cases", "test_runs", "deployments", "approvals", "approval_revocations", "deployment_attempts",
-    "deployment_components", "job_events", "audit_events", "jobs",
+    "invitations",
+    "clients",
+    "sf_connections",
+    "oauth_states",
+    "org_inventory_snapshots",
+    "projects",
+    "requirements",
+    "agent_specs",
+    "ai_calls",
+    "generation_runs",
+    "packages",
+    "artifacts",
+    "validation_runs",
+    "test_cases",
+    "test_runs",
+    "deployments",
+    "approvals",
+    "approval_revocations",
+    "deployment_attempts",
+    "deployment_components",
+    "job_events",
+    "audit_events",
+    "jobs",
 ]
 APPEND_ONLY = ["audit_events", "approvals", "approval_revocations"]
 
@@ -96,7 +115,10 @@ def upgrade() -> None:
     )
     for cmd, clause in (
         ("INSERT", "WITH CHECK (organization_id = af_current_org())"),
-        ("UPDATE", "USING (organization_id = af_current_org()) WITH CHECK (organization_id = af_current_org())"),
+        (
+            "UPDATE",
+            "USING (organization_id = af_current_org()) WITH CHECK (organization_id = af_current_org())",
+        ),
         ("DELETE", "USING (organization_id = af_current_org())"),
     ):
         op.execute(f"CREATE POLICY m_{cmd.lower()} ON memberships FOR {cmd} TO {ROLES} {clause}")
@@ -172,10 +194,14 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("REVOKE ALL ON FUNCTION af_upsert_user(text,text,text), af_create_organization(uuid,text,text), "
-               "af_accept_invitations(uuid,text) FROM PUBLIC")
-    op.execute(f"GRANT EXECUTE ON FUNCTION af_upsert_user(text,text,text), af_create_organization(uuid,text,text), "
-               f"af_accept_invitations(uuid,text) TO {ROLES}")
+    op.execute(
+        "REVOKE ALL ON FUNCTION af_upsert_user(text,text,text), af_create_organization(uuid,text,text), "
+        "af_accept_invitations(uuid,text) FROM PUBLIC"
+    )
+    op.execute(
+        f"GRANT EXECUTE ON FUNCTION af_upsert_user(text,text,text), af_create_organization(uuid,text,text), "
+        f"af_accept_invitations(uuid,text) TO {ROLES}"
+    )
 
     # ── append-only evidence ──
     op.execute(
@@ -216,8 +242,10 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("CREATE TRIGGER trg_agent_spec_guard BEFORE UPDATE OR DELETE ON agent_specs "
-               "FOR EACH ROW EXECUTE FUNCTION af_agent_spec_guard()")
+    op.execute(
+        "CREATE TRIGGER trg_agent_spec_guard BEFORE UPDATE OR DELETE ON agent_specs "
+        "FOR EACH ROW EXECUTE FUNCTION af_agent_spec_guard()"
+    )
 
     # ── packages & artifacts are content-addressed and immutable ──
     op.execute(
@@ -238,8 +266,10 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("CREATE TRIGGER trg_package_guard BEFORE UPDATE OR DELETE ON packages "
-               "FOR EACH ROW EXECUTE FUNCTION af_package_guard()")
+    op.execute(
+        "CREATE TRIGGER trg_package_guard BEFORE UPDATE OR DELETE ON packages "
+        "FOR EACH ROW EXECUTE FUNCTION af_package_guard()"
+    )
     op.execute(
         """
         CREATE FUNCTION af_artifact_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -255,8 +285,10 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("CREATE TRIGGER trg_artifact_guard BEFORE UPDATE OR DELETE ON artifacts "
-               "FOR EACH ROW EXECUTE FUNCTION af_artifact_guard()")
+    op.execute(
+        "CREATE TRIGGER trg_artifact_guard BEFORE UPDATE OR DELETE ON artifacts "
+        "FOR EACH ROW EXECUTE FUNCTION af_artifact_guard()"
+    )
 
     # ── a connection's identity never changes: a different org is a different connection ──
     op.execute(
@@ -271,8 +303,10 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("CREATE TRIGGER trg_connection_guard BEFORE UPDATE ON sf_connections "
-               "FOR EACH ROW EXECUTE FUNCTION af_connection_guard()")
+    op.execute(
+        "CREATE TRIGGER trg_connection_guard BEFORE UPDATE ON sf_connections "
+        "FOR EACH ROW EXECUTE FUNCTION af_connection_guard()"
+    )
 
     # ── deployments: binding columns immutable, DB-level state machine, DB-level approval binding ──
     op.execute(
@@ -332,21 +366,34 @@ def upgrade() -> None:
         END $$;
         """
     )
-    op.execute("CREATE TRIGGER trg_deployment_guard BEFORE INSERT OR UPDATE OR DELETE ON deployments "
-               "FOR EACH ROW EXECUTE FUNCTION af_deployment_guard()")
+    op.execute(
+        "CREATE TRIGGER trg_deployment_guard BEFORE INSERT OR UPDATE OR DELETE ON deployments "
+        "FOR EACH ROW EXECUTE FUNCTION af_deployment_guard()"
+    )
 
 
 def downgrade() -> None:
     for trg, tbl in (
-        ("trg_deployment_guard", "deployments"), ("trg_connection_guard", "sf_connections"),
-        ("trg_artifact_guard", "artifacts"), ("trg_package_guard", "packages"), ("trg_agent_spec_guard", "agent_specs"),
+        ("trg_deployment_guard", "deployments"),
+        ("trg_connection_guard", "sf_connections"),
+        ("trg_artifact_guard", "artifacts"),
+        ("trg_package_guard", "packages"),
+        ("trg_agent_spec_guard", "agent_specs"),
     ):
         op.execute(f"DROP TRIGGER IF EXISTS {trg} ON {tbl}")
     for t in APPEND_ONLY:
         op.execute(f"DROP TRIGGER IF EXISTS trg_{t}_append_only ON {t}")
     for fn in (
-        "af_deployment_guard()", "af_connection_guard()", "af_artifact_guard()", "af_package_guard()",
-        "af_agent_spec_guard()", "af_block_mutation()", "af_accept_invitations(uuid,text)",
-        "af_create_organization(uuid,text,text)", "af_upsert_user(text,text,text)", "af_current_user()", "af_current_org()",
+        "af_deployment_guard()",
+        "af_connection_guard()",
+        "af_artifact_guard()",
+        "af_package_guard()",
+        "af_agent_spec_guard()",
+        "af_block_mutation()",
+        "af_accept_invitations(uuid,text)",
+        "af_create_organization(uuid,text,text)",
+        "af_upsert_user(text,text,text)",
+        "af_current_user()",
+        "af_current_org()",
     ):
         op.execute(f"DROP FUNCTION IF EXISTS {fn} CASCADE")

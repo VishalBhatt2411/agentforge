@@ -52,9 +52,13 @@ def approval_request_violations(
     if deployment_status is not DeploymentStatus.PENDING_APPROVAL:
         found.append(Violation("DEPLOYMENT_NOT_PENDING", "Only deployments pending approval can be decided."))
     if not has_permission(approver_role, Permission.DEPLOYMENTS_APPROVE):
-        found.append(Violation("APPROVER_NOT_AUTHORIZED", "The approver lacks the deployments.approve permission."))
+        found.append(
+            Violation("APPROVER_NOT_AUTHORIZED", "The approver lacks the deployments.approve permission.")
+        )
     if approver_id == requester_id and not self_approval_allowed(org_type, policy):
-        found.append(Violation("SELF_APPROVAL_FORBIDDEN", "The requester cannot approve their own deployment."))
+        found.append(
+            Violation("SELF_APPROVAL_FORBIDDEN", "The requester cannot approve their own deployment.")
+        )
     return found
 
 
@@ -109,7 +113,12 @@ def evaluate_preflight(facts: PreflightFacts) -> list[Violation]:
     appr = facts.approval
 
     if facts.deployment_status is not DeploymentStatus.APPROVED:
-        v.append(Violation("DEPLOYMENT_NOT_APPROVED", f"Deployment status is {facts.deployment_status}, expected approved."))
+        v.append(
+            Violation(
+                "DEPLOYMENT_NOT_APPROVED",
+                f"Deployment status is {facts.deployment_status}, expected approved.",
+            )
+        )
 
     if appr is None:
         v.append(Violation("APPROVAL_MISSING", "No approval exists for this deployment."))
@@ -120,15 +129,37 @@ def evaluate_preflight(facts: PreflightFacts) -> list[Violation]:
         if appr.revoked:
             v.append(Violation("APPROVAL_REVOKED", "The approval was revoked."))
         if b.deployment_id != facts.deployment_id or appr.deployment_id != facts.deployment_id:
-            v.append(Violation("APPROVAL_DEPLOYMENT_MISMATCH", "The approval belongs to a different deployment."))
+            v.append(
+                Violation("APPROVAL_DEPLOYMENT_MISMATCH", "The approval belongs to a different deployment.")
+            )
         if b.package_checksum != facts.deployment_checksum:
-            v.append(Violation("CHECKSUM_CHANGED_AFTER_APPROVAL", "The deployment checksum differs from the approved checksum."))
+            v.append(
+                Violation(
+                    "CHECKSUM_CHANGED_AFTER_APPROVAL",
+                    "The deployment checksum differs from the approved checksum.",
+                )
+            )
         if b.sf_org_id != facts.deployment_sf_org_id or b.connection_id != facts.deployment_connection_id:
-            v.append(Violation("TARGET_CHANGED_AFTER_APPROVAL", "The deployment target differs from the approved target."))
-        if b.approver_id == facts.requester_id and not self_approval_allowed(facts.deployment_org_type, facts.policy):
-            v.append(Violation("SELF_APPROVAL_FORBIDDEN", "Self-approval is not permitted for this deployment."))
-        if facts.approver_role_now is None or not has_permission(facts.approver_role_now, Permission.DEPLOYMENTS_APPROVE):
-            v.append(Violation("APPROVER_NO_LONGER_AUTHORIZED", "The approver is no longer authorized to approve deployments."))
+            v.append(
+                Violation(
+                    "TARGET_CHANGED_AFTER_APPROVAL", "The deployment target differs from the approved target."
+                )
+            )
+        if b.approver_id == facts.requester_id and not self_approval_allowed(
+            facts.deployment_org_type, facts.policy
+        ):
+            v.append(
+                Violation("SELF_APPROVAL_FORBIDDEN", "Self-approval is not permitted for this deployment.")
+            )
+        if facts.approver_role_now is None or not has_permission(
+            facts.approver_role_now, Permission.DEPLOYMENTS_APPROVE
+        ):
+            v.append(
+                Violation(
+                    "APPROVER_NO_LONGER_AUTHORIZED",
+                    "The approver is no longer authorized to approve deployments.",
+                )
+            )
 
     if facts.recomputed_package_checksum is None:
         v.append(Violation("PACKAGE_UNREADABLE", "The package could not be read from storage."))
@@ -146,18 +177,40 @@ def evaluate_preflight(facts: PreflightFacts) -> list[Violation]:
     if facts.live_org_type is not None and facts.live_org_type is not facts.deployment_org_type:
         v.append(Violation("ORG_TYPE_CHANGED", "The org environment type changed since approval."))
     if facts.connection_org_type is not facts.deployment_org_type:
-        v.append(Violation("CONNECTION_ORG_TYPE_CHANGED", "The connection environment type changed since approval."))
+        v.append(
+            Violation(
+                "CONNECTION_ORG_TYPE_CHANGED", "The connection environment type changed since approval."
+            )
+        )
 
     if not facts.granted_scopes <= ALLOWED_OAUTH_SCOPES:
         extra = ", ".join(sorted(facts.granted_scopes - ALLOWED_OAUTH_SCOPES))
-        v.append(Violation("SCOPES_EXCESSIVE", f"Connection holds scopes beyond the least-privilege set: {extra}."))
+        v.append(
+            Violation("SCOPES_EXCESSIVE", f"Connection holds scopes beyond the least-privilege set: {extra}.")
+        )
 
-    if facts.requester_role_now is None or not has_permission(facts.requester_role_now, Permission.DEPLOYMENTS_REQUEST):
-        v.append(Violation("REQUESTER_NO_LONGER_AUTHORIZED", "The requester is no longer authorized to request deployments."))
+    if facts.requester_role_now is None or not has_permission(
+        facts.requester_role_now, Permission.DEPLOYMENTS_REQUEST
+    ):
+        v.append(
+            Violation(
+                "REQUESTER_NO_LONGER_AUTHORIZED",
+                "The requester is no longer authorized to request deployments.",
+            )
+        )
     if facts.active_attempt_exists:
-        v.append(Violation("ATTEMPT_ALREADY_ACTIVE", "An execution attempt is already in progress for this deployment."))
+        v.append(
+            Violation(
+                "ATTEMPT_ALREADY_ACTIVE", "An execution attempt is already in progress for this deployment."
+            )
+        )
     if not facts.template_set_deployable:
-        v.append(Violation("TEMPLATES_UNVERIFIED", "The package uses templates not yet verified by the Salesforce CLI (ADR-0010)."))
+        v.append(
+            Violation(
+                "TEMPLATES_UNVERIFIED",
+                "The package uses templates not yet verified by the Salesforce CLI (ADR-0010).",
+            )
+        )
 
     if is_production(facts.deployment_org_type):
         v.extend(

@@ -51,7 +51,12 @@ def test_invitation_flow_and_roles(api: Api) -> None:
     assert members == {"owner@example.com": "OWNER", "bob@example.com": "ARCHITECT"}
     # duplicate pending invite -> conflict
     carol = Actor("carol@example.com")
-    assert api.post(f"/organizations/{org}/members", owner, org, json={"email": carol.email, "role": "QA"}).status_code == 201
+    assert (
+        api.post(
+            f"/organizations/{org}/members", owner, org, json={"email": carol.email, "role": "QA"}
+        ).status_code
+        == 201
+    )
     dup = api.post(f"/organizations/{org}/members", owner, org, json={"email": carol.email, "role": "QA"})
     assert dup.status_code == 409 and dup.json()["error"]["code"] == "INVITATION_EXISTS"
 
@@ -62,12 +67,22 @@ def test_role_restrictions(api: Api) -> None:
     api.add_member(owner, org, admin, "ADMIN")
     api.add_member(owner, org, dev, "DEVELOPER")
     # DEVELOPER cannot manage members
-    assert api.post(f"/organizations/{org}/members", dev, org, json={"email": "z@example.com", "role": "VIEWER"}).status_code == 403
+    assert (
+        api.post(
+            f"/organizations/{org}/members", dev, org, json={"email": "z@example.com", "role": "VIEWER"}
+        ).status_code
+        == 403
+    )
     # ADMIN cannot mint OWNERs, nor touch the OWNER, nor change policy
-    r = api.post(f"/organizations/{org}/members", admin, org, json={"email": "z@example.com", "role": "OWNER"})
+    r = api.post(
+        f"/organizations/{org}/members", admin, org, json={"email": "z@example.com", "role": "OWNER"}
+    )
     assert r.status_code == 403 and r.json()["error"]["code"] == "OWNER_ROLE_RESTRICTED"
     owner_id = api.get("/auth/me", owner).json()["id"]
-    assert api.patch(f"/organizations/{org}/members/{owner_id}", admin, org, json={"role": "VIEWER"}).status_code == 403
+    assert (
+        api.patch(f"/organizations/{org}/members/{owner_id}", admin, org, json={"role": "VIEWER"}).status_code
+        == 403
+    )
     p = api.patch(f"/organizations/{org}/policy", admin, org, json={"production_deployments_enabled": True})
     assert p.status_code == 403 and p.json()["error"]["details"]["required"] == "policy.manage"
     # OWNER can, and it is audited
@@ -94,7 +109,12 @@ def test_suspended_member_loses_access(api: Api) -> None:
     api.add_member(owner, org, bob, "QA")
     bob_id = api.get("/auth/me", bob).json()["id"]
     assert api.get(f"/organizations/{org}/members", bob, org).status_code == 200
-    assert api.patch(f"/organizations/{org}/members/{bob_id}", owner, org, json={"status": "suspended"}).status_code == 200
+    assert (
+        api.patch(
+            f"/organizations/{org}/members/{bob_id}", owner, org, json={"status": "suspended"}
+        ).status_code
+        == 200
+    )
     assert api.get(f"/organizations/{org}/members", bob, org).status_code == 404
 
 

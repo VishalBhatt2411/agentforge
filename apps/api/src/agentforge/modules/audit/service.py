@@ -39,10 +39,18 @@ def record(
 
 
 def record_ctx(
-    ctx: Ctx, event_type: str, target_type: str | None = None, target_id: object | None = None,
+    ctx: Ctx,
+    event_type: str,
+    target_type: str | None = None,
+    target_id: object | None = None,
     payload: dict[str, Any] | None = None,
 ) -> AuditEvent:
     return record(
-        ctx.session, org_id=ctx.org_id, actor_id=ctx.user.id, event_type=event_type,
-        target_type=target_type, target_id=target_id, payload=payload,
+        ctx.session,
+        org_id=ctx.org_id,
+        actor_id=ctx.user.id,
+        event_type=event_type,
+        target_type=target_type,
+        target_id=target_id,
+        payload=payload,
     )

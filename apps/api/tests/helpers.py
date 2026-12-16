@@ -20,7 +20,8 @@ def make_user(email: str | None = None) -> uuid.UUID:
     email = email or f"{uuid.uuid4().hex[:8]}@example.test"
     with scoped_session(org_id=None, user_id=None) as ts:
         uid = ts.session.execute(
-            text("SELECT af_upsert_user(:s, :e, :n)"), {"s": f"sub-{uuid.uuid4().hex}", "e": email, "n": "Test User"}
+            text("SELECT af_upsert_user(:s, :e, :n)"),
+            {"s": f"sub-{uuid.uuid4().hex}", "e": email, "n": "Test User"},
         ).scalar_one()
     return uuid.UUID(str(uid))
 

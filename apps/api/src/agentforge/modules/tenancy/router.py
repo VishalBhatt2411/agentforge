@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Response, status
 
-from agentforge.core.deps import CurrentUser, Ctx, TenantCtx, accept_pending_invitations
+from agentforge.core.deps import Ctx, CurrentUser, TenantCtx, accept_pending_invitations
 from agentforge.core.errors import ValidationFailed
 from agentforge.db.models import Organization
 from agentforge.domain.enums import Role
@@ -28,13 +28,20 @@ router = APIRouter(tags=["tenancy"])
 
 def _same_org(ctx: Ctx, org_id: uuid.UUID) -> None:
     if ctx.org_id != org_id:
-        raise ValidationFailed("The organization in the path must match X-Organization-Id.", code="ORG_HEADER_MISMATCH")
+        raise ValidationFailed(
+            "The organization in the path must match X-Organization-Id.", code="ORG_HEADER_MISMATCH"
+        )
 
 
 def _org_out(ctx: Ctx, org: Organization) -> OrganizationOut:
     return OrganizationOut(
-        id=org.id, name=org.name, slug=org.slug, status=org.status, created_at=org.created_at,
-        policy=PolicyOut.model_validate(org), my_role=ctx.role,
+        id=org.id,
+        name=org.name,
+        slug=org.slug,
+        status=org.status,
+        created_at=org.created_at,
+        policy=PolicyOut.model_validate(org),
+        my_role=ctx.role,
     )
 
 
@@ -73,8 +80,12 @@ def list_members(org_id: uuid.UUID, ctx: TenantCtx) -> list[MemberOut]:
     return service.list_members(ctx)
 
 
-@router.post("/organizations/{org_id}/members", response_model=InvitationOut, status_code=status.HTTP_201_CREATED,
-             summary="Invite a member (creates a pending invitation accepted at the invitee's next sign-in)")
+@router.post(
+    "/organizations/{org_id}/members",
+    response_model=InvitationOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Invite a member (creates a pending invitation accepted at the invitee's next sign-in)",
+)
 def invite_member(org_id: uuid.UUID, body: InvitationCreate, ctx: TenantCtx) -> InvitationOut:
     _same_org(ctx, org_id)
     return InvitationOut.model_validate(service.invite(ctx, body))

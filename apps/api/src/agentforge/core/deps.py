@@ -73,7 +73,8 @@ def _bootstrap_user(token: str) -> UserContext:
     claims = get_verifier().verify(token)
     with scoped_session(org_id=None, user_id=None) as ts:
         uid = ts.session.execute(
-            text("SELECT af_upsert_user(:s, :e, :n)"), {"s": claims.subject, "e": claims.email, "n": claims.name}
+            text("SELECT af_upsert_user(:s, :e, :n)"),
+            {"s": claims.subject, "e": claims.email, "n": claims.name},
         ).scalar_one()
     return UserContext(id=uuid.UUID(str(uid)), email=claims.email, name=claims.name)
 
@@ -118,17 +119,29 @@ def tenant_context(
             if accept_pending_invitations(user):
                 ts = TenantSession(session, org_id, user.id)
                 membership = session.execute(
-                    select(Membership).where(Membership.organization_id == org_id, Membership.user_id == user.id)
+                    select(Membership).where(
+                        Membership.organization_id == org_id, Membership.user_id == user.id
+                    )
                 ).scalar_one_or_none()
         # Same response for "no such org" and "not a member": never reveal that a tenant exists.
         if membership is None or membership.status != MembershipStatus.ACTIVE:
-            log.warning("tenant access denied", extra={"extra_fields": {"user_id": str(user.id), "org_id": str(org_id)}})
+            log.warning(
+                "tenant access denied",
+                extra={"extra_fields": {"user_id": str(user.id), "org_id": str(org_id)}},
+            )
             raise NotFound("Organization not found.", code="ORG_NOT_FOUND")
         org = session.execute(select(Organization).where(Organization.id == org_id)).scalar_one()
         if org.status != "active":
             raise Forbidden("This organization is suspended.", code="ORG_SUSPENDED")
         organization_id_var.set(str(org_id))
-        yield Ctx(ts=ts, org_id=org_id, user=user, role=Role(membership.role), org=org, request_id=_request_id(request))
+        yield Ctx(
+            ts=ts,
+            org_id=org_id,
+            user=user,
+            role=Role(membership.role),
+            org=org,
+            request_id=_request_id(request),
+        )
         session.commit()
     except BaseException:
         session.rollback()

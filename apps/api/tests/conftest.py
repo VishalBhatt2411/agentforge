@@ -18,6 +18,7 @@ from alembic.config import Config
 
 if TYPE_CHECKING:
     from .api_helpers import Api
+    from .fakes.salesforce import FakeSalesforce
 
 ADMIN_DSN = os.environ.get("TEST_DB_ADMIN_DSN", "postgresql://postgres@127.0.0.1:5544/postgres")
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +55,9 @@ def database_name() -> Iterator[str]:
     admin.execute("ALTER ROLE agentforge_worker LOGIN PASSWORD 'agentforge_worker'")
     host = base.split("@", 1)[1]
     os.environ["DATABASE_URL"] = f"postgresql+psycopg://agentforge_app:agentforge_app@{host}/{name}"
-    os.environ["WORKER_DATABASE_URL"] = f"postgresql+psycopg://agentforge_worker:agentforge_worker@{host}/{name}"
+    os.environ["WORKER_DATABASE_URL"] = (
+        f"postgresql+psycopg://agentforge_worker:agentforge_worker@{host}/{name}"
+    )
     from agentforge.core.config import reset_settings_cache
     from agentforge.core.db import dispose_engines
 
@@ -95,7 +98,11 @@ def owner(owner_dsn: str) -> Iterator[psycopg.Connection]:
 def _clean_between_tests(request: pytest.FixtureRequest) -> Iterator[None]:
     """Truncate tenant data after each DB test so tests are independent."""
     yield
-    if "database_name" not in request.fixturenames and "db" not in request.fixturenames and "client" not in request.fixturenames:
+    if (
+        "database_name" not in request.fixturenames
+        and "db" not in request.fixturenames
+        and "client" not in request.fixturenames
+    ):
         return
     dsn = os.environ.get("MIGRATION_DATABASE_URL", "").replace("postgresql+psycopg://", "postgresql://", 1)
     if not dsn:
@@ -117,7 +124,7 @@ def db(database_name: str) -> str:
 
 
 @pytest.fixture
-def api(database_name: str, storage_root: str) -> Iterator["Api"]:
+def api(database_name: str, storage_root: str) -> Iterator[Api]:
     from fastapi.testclient import TestClient
 
     from agentforge.core.security import set_verifier
@@ -129,3 +136,15 @@ def api(database_name: str, storage_root: str) -> Iterator["Api"]:
     with TestClient(create_app(), raise_server_exceptions=False) as client:
         yield Api(client)
     set_verifier(None)
+
+
+@pytest.fixture
+def sf() -> Iterator[FakeSalesforce]:
+    from agentforge.integrations.salesforce import http as sf_http
+
+    from .fakes.salesforce import FakeSalesforce
+
+    fake = FakeSalesforce()
+    sf_http.set_transport(fake.transport(), sleep=lambda _s: None)
+    yield fake
+    sf_http.set_transport(None)

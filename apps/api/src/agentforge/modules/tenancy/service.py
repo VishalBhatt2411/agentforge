@@ -10,8 +10,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from agentforge.core.deps import Ctx, UserContext
 from agentforge.core.db import scoped_session
+from agentforge.core.deps import Ctx, UserContext
 from agentforge.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed
 from agentforge.db.models import Invitation, Membership, Organization, User
 from agentforge.domain.enums import MembershipStatus, Role
@@ -20,8 +20,8 @@ from agentforge.modules.audit import service as audit
 from agentforge.modules.tenancy.schemas import (
     InvitationCreate,
     MemberOut,
-    MemberUpdate,
     MembershipOut,
+    MemberUpdate,
     OrganizationOut,
     PolicyUpdate,
 )
@@ -48,7 +48,12 @@ def create_organization(user: UserContext, name: str, slug: str | None) -> Organ
     with scoped_session(org_id=uuid.UUID(str(org_id)), user_id=user.id) as ts:
         org = ts.session.execute(select(Organization).where(Organization.id == org_id)).scalar_one()
         return OrganizationOut(
-            id=org.id, name=org.name, slug=org.slug, status=org.status, created_at=org.created_at, my_role=Role.OWNER
+            id=org.id,
+            name=org.name,
+            slug=org.slug,
+            status=org.status,
+            created_at=org.created_at,
+            my_role=Role.OWNER,
         )
 
 
@@ -62,8 +67,11 @@ def list_memberships(user: UserContext) -> list[MembershipOut]:
         ).all()
         return [
             MembershipOut(
-                organization_id=o.id, organization_name=o.name, organization_slug=o.slug,
-                role=Role(m.role), status=MembershipStatus(m.status),
+                organization_id=o.id,
+                organization_name=o.name,
+                organization_slug=o.slug,
+                role=Role(m.role),
+                status=MembershipStatus(m.status),
             )
             for m, o in rows
         ]
@@ -76,27 +84,42 @@ def update_policy(ctx: Ctx, body: PolicyUpdate) -> Organization:
     for key, value in changes.items():
         setattr(ctx.org, key, value)
     ctx.session.flush()
-    audit.record_ctx(ctx, "organization.policy_changed", "organization", ctx.org_id, {"before": before, "after": changes})
+    audit.record_ctx(
+        ctx, "organization.policy_changed", "organization", ctx.org_id, {"before": before, "after": changes}
+    )
     return ctx.org
 
 
 def _active_owner_count(session: Session, org_id: uuid.UUID) -> int:
-    return int(session.execute(
-        select(func.count()).select_from(Membership).where(
-            Membership.organization_id == org_id, Membership.role == Role.OWNER.value,
-            Membership.status == MembershipStatus.ACTIVE.value,
-        )
-    ).scalar_one())
+    return int(
+        session.execute(
+            select(func.count())
+            .select_from(Membership)
+            .where(
+                Membership.organization_id == org_id,
+                Membership.role == Role.OWNER.value,
+                Membership.status == MembershipStatus.ACTIVE.value,
+            )
+        ).scalar_one()
+    )
 
 
 def list_members(ctx: Ctx) -> list[MemberOut]:
     rows = ctx.session.execute(
-        select(Membership, User).join(User, User.id == Membership.user_id)
-        .where(Membership.organization_id == ctx.org_id).order_by(User.email)
+        select(Membership, User)
+        .join(User, User.id == Membership.user_id)
+        .where(Membership.organization_id == ctx.org_id)
+        .order_by(User.email)
     ).all()
     return [
-        MemberOut(user_id=u.id, email=u.email, name=u.name, role=Role(m.role),
-                  status=MembershipStatus(m.status), created_at=m.created_at)
+        MemberOut(
+            user_id=u.id,
+            email=u.email,
+            name=u.name,
+            role=Role(m.role),
+            status=MembershipStatus(m.status),
+            created_at=m.created_at,
+        )
         for m, u in rows
     ]
 
@@ -111,23 +134,32 @@ def invite(ctx: Ctx, body: InvitationCreate) -> Invitation:
     _assert_can_assign(ctx, body.role)
     email = body.email.lower()
     inv = Invitation(
-        organization_id=ctx.org_id, email=email, role=body.role.value, invited_by=ctx.user.id,
+        organization_id=ctx.org_id,
+        email=email,
+        role=body.role.value,
+        invited_by=ctx.user.id,
         expires_at=datetime.now(UTC) + INVITATION_TTL,
     )
     ctx.session.add(inv)
     try:
         ctx.session.flush()
     except IntegrityError as exc:
-        raise Conflict("A pending invitation for this email already exists.", code="INVITATION_EXISTS") from exc
-    audit.record_ctx(ctx, "invitation.created", "invitation", inv.id, {"email": email, "role": body.role.value})
+        raise Conflict(
+            "A pending invitation for this email already exists.", code="INVITATION_EXISTS"
+        ) from exc
+    audit.record_ctx(
+        ctx, "invitation.created", "invitation", inv.id, {"email": email, "role": body.role.value}
+    )
     return inv
 
 
 def list_invitations(ctx: Ctx) -> list[Invitation]:
     ctx.require(Permission.MEMBERS_MANAGE)
-    return list(ctx.session.execute(
-        select(Invitation).where(Invitation.status == "pending").order_by(Invitation.created_at.desc())
-    ).scalars())
+    return list(
+        ctx.session.execute(
+            select(Invitation).where(Invitation.status == "pending").order_by(Invitation.created_at.desc())
+        ).scalars()
+    )
 
 
 def revoke_invitation(ctx: Ctx, invitation_id: uuid.UUID) -> None:
@@ -158,13 +190,23 @@ def update_member(ctx: Ctx, user_id: uuid.UUID, body: MemberUpdate) -> Membershi
         _assert_can_assign(ctx, body.role)
     new_role = body.role.value if body.role else m.role
     new_status = body.status.value if body.status else m.status
-    losing_owner = m.role == Role.OWNER.value and m.status == "active" and (new_role != "OWNER" or new_status != "active")
+    losing_owner = (
+        m.role == Role.OWNER.value
+        and m.status == "active"
+        and (new_role != "OWNER" or new_status != "active")
+    )
     if losing_owner and _active_owner_count(ctx.session, ctx.org_id) <= 1:
         raise PreconditionFailed("An organization must keep at least one active OWNER.", code="LAST_OWNER")
     before = {"role": m.role, "status": m.status}
     m.role, m.status = new_role, new_status
     ctx.session.flush()
-    audit.record_ctx(ctx, "member.updated", "user", user_id, {"before": before, "after": {"role": new_role, "status": new_status}})
+    audit.record_ctx(
+        ctx,
+        "member.updated",
+        "user",
+        user_id,
+        {"before": before, "after": {"role": new_role, "status": new_status}},
+    )
     return m
 
 
@@ -174,7 +216,9 @@ def remove_member(ctx: Ctx, user_id: uuid.UUID) -> None:
     if Role(m.role) is Role.OWNER:
         _assert_can_assign(ctx, Role.OWNER)
         if m.status == "active" and _active_owner_count(ctx.session, ctx.org_id) <= 1:
-            raise PreconditionFailed("An organization must keep at least one active OWNER.", code="LAST_OWNER")
+            raise PreconditionFailed(
+                "An organization must keep at least one active OWNER.", code="LAST_OWNER"
+            )
     ctx.session.delete(m)
     ctx.session.flush()
     audit.record_ctx(ctx, "member.removed", "user", user_id, {"role": m.role})

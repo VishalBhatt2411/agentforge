@@ -84,21 +84,34 @@ class DevVerifier:
     def verify(self, token: str) -> Claims:
         try:
             payload = jwt.decode(
-                token, self._secret, algorithms=["HS256"], issuer=self._issuer,
-                options={"require": ["exp", "sub"]}, leeway=30,
+                token,
+                self._secret,
+                algorithms=["HS256"],
+                issuer=self._issuer,
+                options={"require": ["exp", "sub"]},
+                leeway=30,
             )
         except jwt.PyJWTError as exc:
             raise Unauthorized("Invalid or expired dev token.", code="TOKEN_INVALID") from exc
         return _claims_from(payload)
 
 
-def mint_dev_token(settings: Settings, *, subject: str, email: str, name: str | None = None, ttl_seconds: int = 3600) -> str:
+def mint_dev_token(
+    settings: Settings, *, subject: str, email: str, name: str | None = None, ttl_seconds: int = 3600
+) -> str:
     """Used by scripts/dev_token.py and tests. Guarded the same way as :class:`DevVerifier`."""
     if settings.environment not in {"local", "test"}:
         raise RuntimeError("dev tokens can only be minted in local/test environments")
     now = int(time.time())
     return jwt.encode(
-        {"sub": subject, "email": email, "name": name, "iss": settings.dev_auth_issuer, "iat": now, "exp": now + ttl_seconds},
+        {
+            "sub": subject,
+            "email": email,
+            "name": name,
+            "iss": settings.dev_auth_issuer,
+            "iat": now,
+            "exp": now + ttl_seconds,
+        },
         settings.dev_auth_secret.get_secret_value(),
         algorithm="HS256",
     )

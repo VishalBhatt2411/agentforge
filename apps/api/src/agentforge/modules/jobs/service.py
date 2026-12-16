@@ -50,10 +50,7 @@ def enqueue(
         session.add(job)
         session.flush()
         return job, True
-    stmt = (
-        insert(Job).values(**values)
-        .on_conflict_do_nothing(constraint="uq_jobs_idem").returning(Job.id)
-    )
+    stmt = insert(Job).values(**values).on_conflict_do_nothing(constraint="uq_jobs_idem").returning(Job.id)
     new_id = session.execute(stmt).scalar_one_or_none()
     if new_id is not None:
         return session.execute(select(Job).where(Job.id == new_id)).scalar_one(), True
@@ -63,7 +60,16 @@ def enqueue(
     return existing, False
 
 
-def add_event(session: Session, *, org_id: uuid.UUID, job_id: uuid.UUID, message: str,
-              level: str = "info", data: dict[str, Any] | None = None) -> None:
-    session.add(JobEvent(organization_id=org_id, job_id=job_id, level=level, message=message, data=data or {}))
+def add_event(
+    session: Session,
+    *,
+    org_id: uuid.UUID,
+    job_id: uuid.UUID,
+    message: str,
+    level: str = "info",
+    data: dict[str, Any] | None = None,
+) -> None:
+    session.add(
+        JobEvent(organization_id=org_id, job_id=job_id, level=level, message=message, data=data or {})
+    )
     session.flush()

@@ -63,7 +63,11 @@ def get_job(job_id: uuid.UUID, ctx: TenantCtx) -> JobOut:
 def get_job_events(job_id: uuid.UUID, ctx: TenantCtx) -> list[JobEvent]:
     ctx.require(Permission.READ)
     _get(ctx, job_id)
-    return list(ctx.session.execute(select(JobEvent).where(JobEvent.job_id == job_id).order_by(JobEvent.created_at)).scalars())
+    return list(
+        ctx.session.execute(
+            select(JobEvent).where(JobEvent.job_id == job_id).order_by(JobEvent.created_at)
+        ).scalars()
+    )
 
 
 @router.post("/{job_id}/cancel", response_model=JobOut)

@@ -59,12 +59,17 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "C4", "SIM", "RUF", "N", "PL", "T20"]
-ignore = ["PLR2004", "PLR0913", "S101", "B008", "RUF012", "PLR0911", "PLR0912", "PLR0915"]
+ignore = ["PLR2004", "PLR0913", "PLR0917", "S101", "B008", "RUF012", "PLR0911", "PLR0912", "PLR0915",
+  "E501",     # the formatter owns line length; long string literals (SQL, messages) are fine
+  "PLC0415",  # deliberate lazy imports (router wiring, worker handlers)
+  "N818",     # domain errors are named for the condition (NotFound, Conflict), not *Error
+  "UP046", "UP047"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S108", "PLR0913", "T201"]
-"src/agentforge/migrations/**" = ["E501"]
+"tests/**" = ["S105", "S106", "S108", "S608", "PLR0913", "T201", "E501"]
+"src/agentforge/migrations/**" = ["E501", "S608"]  # DDL built from constant role lists, never user input
 "src/agentforge/integrations/salesforce/cli.py" = ["S603"]
+"src/agentforge/integrations/salesforce/discovery.py" = ["S608"]  # SOQL with a module constant, no user input
 
 [tool.mypy]
 python_version = "3.12"
