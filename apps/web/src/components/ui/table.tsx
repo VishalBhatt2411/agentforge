@@ -33,5 +33,5 @@ export function TR({ className, ...rest }: HTMLAttributes<HTMLTableRowElement>) 
 }
 
 export function TD({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-4 py-3 align-top", className)} {...rest} />;
+  return <td className={cn("px-4 py-3 align-top [&_a]:-my-1 [&_a]:inline-block [&_a]:py-1", className)} {...rest} />;
 }

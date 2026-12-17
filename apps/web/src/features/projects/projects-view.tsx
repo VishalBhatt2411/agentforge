@@ -222,10 +222,10 @@ export function ProjectsView() {
                 <tr>
                   <TH>Project</TH>
                   <TH>Client</TH>
-                  <TH>Target org</TH>
+                  <TH className="max-sm:hidden">Target org</TH>
                   <TH>Status</TH>
-                  <TH>API</TH>
-                  <TH>Updated</TH>
+                  <TH className="max-sm:hidden">API</TH>
+                  <TH className="max-sm:hidden">Updated</TH>
                 </tr>
               </THead>
               <tbody>
@@ -243,7 +243,7 @@ export function ProjectsView() {
                           {clientName(p.client_id)}
                         </Link>
                       </TD>
-                      <TD>
+                      <TD className="max-sm:hidden">
                         <span className="flex items-center gap-2">
                           {conn ? <EnvironmentBadge orgType={conn.org_type} size="sm" /> : null}
                           <span className="text-muted">{conns.label(p.connection_id)}</span>
@@ -252,8 +252,8 @@ export function ProjectsView() {
                       <TD>
                         <StatusBadge status={p.status} />
                       </TD>
-                      <TD className="text-muted">{p.target_api_version}</TD>
-                      <TD className="whitespace-nowrap text-muted">{formatRelative(p.updated_at)}</TD>
+                      <TD className="text-muted max-sm:hidden">{p.target_api_version}</TD>
+                      <TD className="whitespace-nowrap text-muted max-sm:hidden">{formatRelative(p.updated_at)}</TD>
                     </TR>
                   );
                 })}

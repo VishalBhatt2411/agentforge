@@ -63,7 +63,7 @@ export function ClientsView() {
               <THead>
                 <tr>
                   <TH>Name</TH>
-                  <TH>Notes</TH>
+                  <TH className="max-sm:hidden">Notes</TH>
                   <TH>Created</TH>
                 </tr>
               </THead>
@@ -75,7 +75,7 @@ export function ClientsView() {
                         {c.name}
                       </Link>
                     </TD>
-                    <TD className="max-w-md truncate text-muted">{c.notes ?? "—"}</TD>
+                    <TD className="max-w-md truncate text-muted max-sm:hidden">{c.notes ?? "—"}</TD>
                     <TD className="whitespace-nowrap text-muted">{formatDate(c.created_at)}</TD>
                   </TR>
                 ))}

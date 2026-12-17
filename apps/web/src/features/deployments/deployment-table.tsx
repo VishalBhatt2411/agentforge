@@ -30,10 +30,10 @@ export function DeploymentTable({ rows, caption, showRequester = false }: { rows
           <TH>Deployment</TH>
           <TH>Project</TH>
           <TH>Target</TH>
-          {showRequester ? <TH>Requested by</TH> : null}
-          <TH>Package</TH>
+          {showRequester ? <TH className="max-sm:hidden">Requested by</TH> : null}
+          <TH className="max-sm:hidden">Package</TH>
           <TH>Status</TH>
-          <TH>Created</TH>
+          <TH className="max-sm:hidden">Created</TH>
         </tr>
       </THead>
       <tbody>
@@ -52,14 +52,14 @@ export function DeploymentTable({ rows, caption, showRequester = false }: { rows
             <TD>
               <EnvironmentBadge orgType={d.org_type} size="sm" />
             </TD>
-            {showRequester ? <TD>{memberName(d.requested_by)}</TD> : null}
-            <TD>
+            {showRequester ? <TD className="max-sm:hidden">{memberName(d.requested_by)}</TD> : null}
+            <TD className="max-sm:hidden">
               <ChecksumView checksum={d.package_checksum} />
             </TD>
             <TD>
               <StatusBadge status={d.status} />
             </TD>
-            <TD className="whitespace-nowrap text-muted">{formatRelative(d.submitted_at ?? d.created_at)}</TD>
+            <TD className="whitespace-nowrap text-muted max-sm:hidden">{formatRelative(d.submitted_at ?? d.created_at)}</TD>
           </TR>
         ))}
       </tbody>

@@ -73,7 +73,7 @@ export function Dialog({
             if (!dismissible) e.preventDefault();
           }}
           className={cn(
-            "af-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-line bg-surface shadow-lg",
+            "af-pop-in fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-line bg-surface shadow-lg",
             sizes[size],
           )}
         >

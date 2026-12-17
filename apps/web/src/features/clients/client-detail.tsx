@@ -62,7 +62,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
             <ul className="divide-y divide-line">
               {list.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <Link href={`/projects/${p.id}`} className="font-medium text-accent-fg hover:underline">
+                  <Link href={`/projects/${p.id}`} className="-my-1 inline-block py-1 font-medium text-accent-fg hover:underline">
                     {p.name}
                   </Link>
                   <StatusBadge status={p.status} />

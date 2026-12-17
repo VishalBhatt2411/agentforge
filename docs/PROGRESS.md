@@ -98,7 +98,7 @@ submit → Admin approval dialog (full binding restated) → execute → worker 
 | 4 | An approved spec still showed "Not approvable yet"; long finding paths overflowed the page | Badge reflects status; `break-all` |
 **Environment finding (fixed):** on Windows a deep `STORAGE_LOCAL_ROOT` pushed package paths over MAX_PATH (260) and generation crash-looped with `WinError 206`. The local store now routes all file I/O through `io_path()` (extended-length `\\?\` form on Windows, no-op elsewhere), so storage works at any depth without the OS long-path setting; regression test `tests/unit/test_local_storage.py` (fails without the fix). Not covered: the Salesforce CLI's own per-job workspace under the temp dir.
 **Method caveats (not product behaviour):** the Salesforce org was a **clearly labelled fake connection row** inserted into the local dev DB, and the passing CLI validation evidence that let a deployment be requested was **fabricated in that dev DB** purely to view the approval screens (the product correctly refused the request without it: `TEMPLATES_UNVERIFIED`). No Salesforce contact was possible or made. The OIDC login path, real OAuth, discovery, real CLI validation/deploy and test runs were **not** exercised.
-**Not yet exercised in the UI:** tests tab, production flows (typed org-name confirmation), reject/revoke dialogs, members/invitations, tenant policy toggle, mobile layout (keyboard pass: see "Accessibility pass").
+**Not yet exercised in the UI:** tests tab, production flows (typed org-name confirmation), reject/revoke dialogs, members/invitations, tenant policy toggle, (keyboard pass: see "Accessibility pass"; phone layout: see "Mobile layout pass").
 UX polish (done after the pass, verified in the browser): finished jobs now refresh the project record so the header status and "Next:" hint never go stale; the landing tab is chosen once (a status change no longer yanks the user to another tab); the "Next:" hint names the role that can act when the viewer cannot (e.g. an Owner sees "Next, for an Architect…"); Package empty state matches the spec state; stepper and dense spec-editor rows stack at narrow widths; tab strip no longer shows a stray scrollbar; friendly hints for `UPSTREAM_UNAVAILABLE` / `SERVER_ERROR`.
 Operational note: the "server error" seen in the browser after the pass was not a product bug — stopping the dev task left an orphaned `next` server process whose workers had died, so it answered HTTP 500 (HTML). With a healthy web server and the API down the UI shows "The AgentForge API is unreachable" (502). When stopping the dev server, kill the whole process tree.
 
@@ -118,6 +118,22 @@ Method: full `jsx-a11y` recommended lint rules; **axe-core** (WCAG 2.0/2.1/2.2 A
 | Generic tab titles; some `<main>` not focus targets for the skip link; no sign-in progress announcement | `useDocumentTitle` on project/client/deployment; `tabIndex=-1` on every `main`; sr-only "Signing in…" |
 Guard rails added: `jsx-a11y` recommended rules in `eslint.config.mjs`; `src/test/a11y.ts` (axe in Vitest) + 16 new tests (dialog focus/trap/restore, scroll regions, toast timing, DecisionDialog and SpecEditor axe + naming; the DecisionDialog axe test fails on the old markup).
 **Not done / not verified:** no real screen reader (NVDA/JAWS/VoiceOver) was run — checks are axe + the accessibility tree + keyboard behaviour; colour contrast was only measured on rendered states (e.g. the production banner appears only when production deploys are enabled); Windows forced-colors mode, 200%/400% zoom reflow and touch target sizes were not tested; disabled switches (non-Owner policy view) are not focusable (state is shown by an adjacent badge).
+
+## Mobile layout pass (2026-12-17)
+Method: browser pane emulating a phone (375x812, touch UA) with a script that lists every element past the viewport edge outside a real scroller, plus interactive targets under 24px; run on dashboard, clients (+detail, Connect dialog, New client dialog), projects, all six project tabs, deployments (+detail, Revoke dialog), approvals, audit, jobs, settings, mobile-nav and jobs drawers, theme/org menus. Final state: no horizontal page overflow on any of them.
+
+Defects found and fixed:
+- Header overflowed (hamburger/theme/account buttons squeezed or pushed off screen): tighter gaps, `shrink-0` on icon buttons, org switcher truncates.
+- Document was 454px wide because `sr-only` text (the copy button's live region) is absolutely positioned and its containing block was the page: `ScrollRegion` is now `relative`.
+- Long request id in error panels pushed the chip off screen: it now wraps (`break-all`).
+- Wide tables forced sideways scrolling for non-essential columns: secondary columns (notes, target org, API, updated, requester, package, created, joined, expires, audit target) are hidden below `sm`; the data stays reachable on the detail pages.
+- Deployment timeline was five stacked cards: two columns on phones.
+- Dashboard KPI cards: two columns on phones.
+- Form controls were 14px, which makes iOS Safari zoom the page on focus: 16px below `sm`.
+- Tap targets: links in table cells, breadcrumbs, detail rows and the jobs drawer, and the copy button, now at least 24px (WCAG 2.2 AA 2.5.8). Native checkboxes keep their label as the target.
+- Dialogs use `90dvh` so they fit above mobile browser chrome.
+Tests: `components/__tests__/mobile.test.tsx` pins the class contracts (jsdom has no layout). Web suite 161 tests, lint/tsc/build clean.
+**Not done:** real devices (iOS Safari/Android Chrome), landscape and tablet widths, software-keyboard overlap in dialogs, the login page at phone width (a signed-in session redirects away from it), 44px targets (AAA).
 
 ## Verified vs unverified
 | Item | State |

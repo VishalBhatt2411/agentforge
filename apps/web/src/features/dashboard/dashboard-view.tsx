@@ -19,8 +19,8 @@ import { PROJECT_STAGES } from "@/lib/status";
 
 function Kpi({ label, value, icon, href, tone }: { label: string; value: number; icon: ReactNode; href?: string; tone?: "warn" | "danger" }) {
   const body = (
-    <Card className="h-full p-4 transition-shadow hover:shadow-md">
-      <div className="flex items-center justify-between text-muted">
+    <Card className="h-full p-3 transition-shadow hover:shadow-md sm:p-4">
+      <div className="flex items-start justify-between gap-2 text-muted">
         <span className="text-[13px] font-medium">{label}</span>
         <span aria-hidden>{icon}</span>
       </div>
@@ -84,7 +84,7 @@ export function DashboardView() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Kpi label="Clients" value={d.clients} icon={<Building2 className="h-4 w-4" />} href="/clients" />
         <Kpi label="Salesforce connections" value={d.connections} icon={<Link2 className="h-4 w-4" />} href="/clients" />
         <Kpi label="Active jobs" value={d.jobs_active} icon={<Activity className="h-4 w-4" />} href="/jobs" />

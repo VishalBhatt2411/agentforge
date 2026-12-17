@@ -46,9 +46,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-col">
         <ProductionBanner />
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface/95 px-4 py-2.5 backdrop-blur">
+        <header className="sticky top-0 z-30 flex items-center gap-1.5 border-b border-line bg-surface/95 px-3 py-2.5 backdrop-blur sm:gap-3 sm:px-4">
           <RDialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-            <RDialog.Trigger aria-label="Open navigation menu" className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-subtle lg:hidden">
+            <RDialog.Trigger aria-label="Open navigation menu" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-subtle lg:hidden">
               <MenuIcon aria-hidden className="h-5 w-5" />
             </RDialog.Trigger>
             <RDialog.Portal>

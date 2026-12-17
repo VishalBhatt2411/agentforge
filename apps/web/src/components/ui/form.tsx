@@ -51,7 +51,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
 }
 
 const control =
-  "w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint shadow-sm transition-colors hover:border-faint focus-visible:border-accent disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-70 aria-[invalid=true]:border-danger";
+  "w-full rounded-md border border-line-strong bg-surface px-3 text-base text-ink sm:text-sm placeholder:text-faint shadow-sm transition-colors hover:border-faint focus-visible:border-accent disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-70 aria-[invalid=true]:border-danger";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },

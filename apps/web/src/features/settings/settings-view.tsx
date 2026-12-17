@@ -148,7 +148,7 @@ function MembersTab() {
                 <TH>Member</TH>
                 <TH>Role</TH>
                 <TH>Status</TH>
-                <TH>Joined</TH>
+                <TH className="max-sm:hidden">Joined</TH>
                 {manage ? <TH>Actions</TH> : null}
               </tr>
             </THead>
@@ -182,7 +182,7 @@ function MembersTab() {
                   <TD>
                     <StatusBadge status={m.status} />
                   </TD>
-                  <TD className="whitespace-nowrap text-muted">{formatDate(m.created_at)}</TD>
+                  <TD className="whitespace-nowrap text-muted max-sm:hidden">{formatDate(m.created_at)}</TD>
                   {manage ? (
                     <TD className="space-x-2 whitespace-nowrap">
                       <Button size="sm" disabled={patch.isPending} onClick={() => patch.mutate({ userId: m.user_id, status: m.status === "active" ? "suspended" : "active" })}>
@@ -220,7 +220,7 @@ function MembersTab() {
                   <TH>Email</TH>
                   <TH>Role</TH>
                   <TH>Status</TH>
-                  <TH>Expires</TH>
+                  <TH className="max-sm:hidden">Expires</TH>
                   <TH>
                     <span className="sr-only">Actions</span>
                   </TH>
@@ -234,7 +234,7 @@ function MembersTab() {
                     <TD>
                       <StatusBadge status={i.status} />
                     </TD>
-                    <TD className="text-muted">{formatDateTime(i.expires_at)}</TD>
+                    <TD className="text-muted max-sm:hidden">{formatDateTime(i.expires_at)}</TD>
                     <TD>
                       <Button size="sm" variant="danger-outline" onClick={() => setRevoking(i.id)}>
                         Revoke

@@ -23,7 +23,7 @@ export function UserMenu() {
 
   return (
     <Menu>
-      <MenuTrigger className="flex items-center gap-2 rounded-md p-1 hover:bg-subtle">
+      <MenuTrigger className="flex shrink-0 items-center gap-2 rounded-md p-1 hover:bg-subtle">
         <span className="sr-only">Account menu for {label}.</span>
         <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-ink">
           {initials(label)}

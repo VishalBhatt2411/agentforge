@@ -38,7 +38,7 @@ export function CopyButton({
       aria-label={copied ? "Copied" : label}
       title={copied ? "Copied" : label}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md p-1 text-xs text-muted transition-colors hover:bg-subtle hover:text-ink",
+        "inline-flex min-h-6 min-w-6 items-center justify-center gap-1.5 rounded-md p-1 text-xs text-muted transition-colors hover:bg-subtle hover:text-ink",
         className,
       )}
     >

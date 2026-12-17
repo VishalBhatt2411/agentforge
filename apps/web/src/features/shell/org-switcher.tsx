@@ -12,7 +12,7 @@ export function OrgSwitcher() {
     <Menu>
       <MenuTrigger
         aria-label={`Organization: ${orgName}. Switch organization`}
-        className="flex h-9 max-w-56 items-center gap-2 rounded-md border border-line bg-surface px-3 text-sm font-medium text-ink shadow-sm hover:bg-subtle"
+        className="flex h-9 min-w-0 max-w-56 shrink items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-sm font-medium text-ink shadow-sm hover:bg-subtle sm:px-3"
       >
         <Building2 aria-hidden className="h-4 w-4 shrink-0 text-muted" />
         <span className="truncate">{orgName}</span>

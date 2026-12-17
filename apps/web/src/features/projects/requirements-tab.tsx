@@ -177,7 +177,7 @@ function EditAnalysisDialog({ requirement, open, onOpenChange }: { requirement: 
       }
     >
       <Field label="Analysis (JSON)" error={parseError}>
-        {(p) => <Textarea {...p} rows={18} spellCheck={false} className="font-mono text-xs" value={raw} onChange={(e) => setRaw(e.target.value)} />}
+        {(p) => <Textarea {...p} rows={18} spellCheck={false} className="font-mono sm:text-xs" value={raw} onChange={(e) => setRaw(e.target.value)} />}
       </Field>
       <ApiErrorPanel error={save.error} title="The analysis was rejected" showFieldErrors />
     </Dialog>

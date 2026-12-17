@@ -60,13 +60,13 @@ export function buildTimeline(d: Pick<DeploymentDetail, "status" | "created_at" 
 export function DeploymentTimeline({ deployment }: { deployment: DeploymentDetail }) {
   const steps = buildTimeline(deployment);
   return (
-    <ol aria-label="Deployment status timeline" className="grid gap-2 sm:grid-flow-col sm:auto-cols-fr">
+    <ol aria-label="Deployment status timeline" className="grid grid-cols-2 gap-2 sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
       {steps.map((st) => (
         <li
           key={st.id}
           aria-current={st.state === "current" ? "step" : undefined}
           className={cn(
-            "rounded-md border p-3",
+            "min-w-0 rounded-md border p-2.5 sm:p-3",
             st.state === "done" && "border-transparent bg-ok-soft text-ok-soft-ink",
             st.state === "current" && "border-accent bg-accent-soft text-accent-soft-ink",
             st.state === "failed" && "border-transparent bg-danger-soft text-danger-soft-ink",
@@ -92,7 +92,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium uppercase tracking-wide text-faint">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm text-ink">{children}</dd>
+      <dd className="mt-0.5 break-words text-sm text-ink [&_a]:-my-1 [&_a]:inline-block [&_a]:break-all [&_a]:py-1">{children}</dd>
     </div>
   );
 }

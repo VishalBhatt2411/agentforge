@@ -16,7 +16,9 @@ export function ScrollRegion({
   children: ReactNode;
 }) {
   return (
-    <Tag role="region" aria-label={label} tabIndex={0} className={className}>
+    // `relative` makes this the containing block for absolutely positioned `sr-only` text inside it (e.g. the copy button's
+    // live region); otherwise that text is positioned against the page and widens the document on phones.
+    <Tag role="region" aria-label={label} tabIndex={0} className={className ? `relative ${className}` : "relative"}>
       {children}
     </Tag>
   );

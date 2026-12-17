@@ -36,7 +36,7 @@ export function ThemeMenu() {
     <Menu>
       <MenuTrigger
         aria-label="Theme"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-subtle hover:text-ink"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-subtle hover:text-ink"
       >
         <SunMoon aria-hidden className="h-4 w-4" />
       </MenuTrigger>

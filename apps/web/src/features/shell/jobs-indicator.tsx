@@ -18,7 +18,7 @@ export function JobsIndicator() {
   return (
     <RDialog.Root open={open} onOpenChange={setOpen}>
       {/* Accessible name comes from the content (visible "Jobs" + count) so it always contains the visible label (WCAG 2.5.3). */}
-      <RDialog.Trigger className="relative inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-subtle">
+      <RDialog.Trigger className="relative inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-sm font-medium text-ink hover:bg-subtle sm:px-3">
         <ListChecks aria-hidden className="h-4 w-4" />
         <span className="max-sm:sr-only">Jobs</span>
         <span
@@ -55,7 +55,7 @@ export function JobsIndicator() {
             <JobsPanel />
           </div>
           <div className="border-t border-line px-5 py-3 text-[13px]">
-            <Link href="/jobs" onClick={() => setOpen(false)} className="font-medium text-accent-fg hover:underline">
+            <Link href="/jobs" onClick={() => setOpen(false)} className="-my-1 inline-block py-1 font-medium text-accent-fg hover:underline">
               Open jobs page
             </Link>
           </div>

@@ -115,7 +115,7 @@ export function AuditView() {
                   <TH>When</TH>
                   <TH>Event</TH>
                   <TH>Actor</TH>
-                  <TH>Target</TH>
+                  <TH className="max-sm:hidden">Target</TH>
                 </tr>
               </THead>
               <tbody>
@@ -140,7 +140,7 @@ export function AuditView() {
                           <code className="font-mono text-xs">{e.event_type}</code>
                         </TD>
                         <TD>{e.actor_id ? nameOf(e.actor_id) : <span className="text-muted">system</span>}</TD>
-                        <TD className="text-[13px] text-muted">{e.target_type ? `${e.target_type} ${e.target_id ? shortId(e.target_id) : ""}` : "—"}</TD>
+                        <TD className="text-[13px] text-muted max-sm:hidden">{e.target_type ? `${e.target_type} ${e.target_id ? shortId(e.target_id) : ""}` : "—"}</TD>
                       </TR>
                       {expanded ? (
                         <tr className="border-b border-line bg-subtle/30">
