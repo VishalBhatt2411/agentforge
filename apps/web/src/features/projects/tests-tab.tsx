@@ -7,6 +7,7 @@ import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { JobProgress } from "@/components/JobProgress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -92,8 +93,8 @@ function RunResults({ run: t }: { run: TestRun }) {
       ) : null}
       {asString(r["tail"]) ? (
         <details>
-          <summary className="cursor-pointer text-[13px] font-medium text-accent">CLI output (tail)</summary>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{asString(r["tail"])}</pre>
+          <summary className="cursor-pointer text-[13px] font-medium text-accent-fg">CLI output (tail)</summary>
+          <ScrollRegion as="pre" label="CLI output" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{asString(r["tail"])}</ScrollRegion>
         </details>
       ) : null}
     </div>

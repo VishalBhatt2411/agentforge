@@ -7,6 +7,7 @@ import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { JobProgress } from "@/components/JobProgress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -58,7 +59,7 @@ export function ValidationResults({ run: v }: { run: ValidationRun }) {
             <Badge tone="warning">{asNumber(r["warnings"]) ?? checks.filter((c) => c["status"] === "warn").length} warnings</Badge>
             <Badge tone="danger">{asNumber(r["failed"]) ?? checks.filter((c) => c["status"] === "fail").length} failed</Badge>
           </p>
-          <div className="overflow-x-auto rounded-md border border-line">
+          <ScrollRegion label="Static validation checks" className="overflow-x-auto rounded-md border border-line">
             <table className="w-full text-left text-[13px]">
               <caption className="sr-only">Static validation checks</caption>
               <thead className="border-b border-line bg-subtle/60 text-xs uppercase tracking-wide text-muted">
@@ -89,7 +90,7 @@ export function ValidationResults({ run: v }: { run: ValidationRun }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </>
       ) : null}
       {asString(r["message"]) ? (
@@ -120,8 +121,8 @@ export function ValidationResults({ run: v }: { run: ValidationRun }) {
       ) : null}
       {tail ? (
         <details>
-          <summary className="cursor-pointer text-[13px] font-medium text-accent">CLI output (tail)</summary>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{tail}</pre>
+          <summary className="cursor-pointer text-[13px] font-medium text-accent-fg">CLI output (tail)</summary>
+          <ScrollRegion as="pre" label="CLI output" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{tail}</ScrollRegion>
         </details>
       ) : null}
     </div>

@@ -62,7 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
   if (me.isError) {
     return (
-      <main id="main" className="mx-auto max-w-lg space-y-4 p-8">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-lg space-y-4 p-8">
         <ApiErrorPanel error={me.error} title="Could not load your profile" />
         <Button variant="primary" onClick={() => void me.refetch()}>
           Retry

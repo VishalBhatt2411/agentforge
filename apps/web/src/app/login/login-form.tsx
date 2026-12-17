@@ -93,6 +93,9 @@ export function LoginForm({
             <Button type="submit" variant="primary" size="lg" className="w-full" loading={pending}>
               Sign in
             </Button>
+            <p role="status" className="sr-only">
+              {pending ? "Signing in…" : ""}
+            </p>
           </form>
         ) : null}
         {!hasOidc && !hasDev ? (

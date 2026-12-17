@@ -48,7 +48,7 @@ export function Onboarding({ me }: { me: Me }) {
   }
 
   return (
-    <main id="main" className="flex min-h-screen items-center justify-center p-4">
+    <main id="main" tabIndex={-1} className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-md space-y-5">
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Create your organization</h1>
@@ -65,7 +65,7 @@ export function Onboarding({ me }: { me: Me }) {
           <CardBody>
             <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
               <Field label="Organization name" required error={fieldErrors["name"]} hint="You become its Owner. You can invite teammates afterwards.">
-                {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Partners" autoFocus />}
+                {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme Partners" />}
               </Field>
               <ApiErrorPanel error={error} title="Could not create the organization" />
               <Button type="submit" variant="primary" size="lg" className="w-full" loading={pending}>

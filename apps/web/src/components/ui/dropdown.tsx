@@ -23,7 +23,7 @@ export function MenuItem({ className, ...rest }: ComponentProps<typeof RMenu.Ite
   return (
     <RMenu.Item
       className={cn(
-        "flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-sm text-ink outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-subtle",
+        "flex cursor-pointer select-none items-center gap-2 rounded-md px-3 py-2 text-sm text-ink outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-subtle data-[highlighted]:ring-2 data-[highlighted]:ring-inset data-[highlighted]:ring-accent-fg",
         className,
       )}
       {...rest}

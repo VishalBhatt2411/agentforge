@@ -11,13 +11,15 @@
   --line-strong: #b9bfcc;
   --ink: #151922;
   --muted: #4b5565;
-  --faint: #667085;
+  --faint: #5c677a;
   --accent: #3949c9;
+  --accent-fg: #3949c9; /* accent used as TEXT/icons on surfaces (needs >= 4.5:1; differs from the fill in dark) */
   --accent-hover: #2d3ba8;
   --accent-ink: #ffffff;
   --accent-soft: #e8ebfb;
   --accent-soft-ink: #2a3796;
   --danger: #b42318;
+  --danger-fg: #b42318; /* danger used as TEXT on surfaces (>= 4.5:1); the fill needs white text, so dark mode splits them */
   --danger-hover: #912018;
   --danger-soft: #fdeceb;
   --danger-soft-ink: #912018;
@@ -47,13 +49,15 @@
     --ink: #e8ebf1;
     --muted: #aab3c2;
     --faint: #8d97a8;
-    --accent: #5b6ff0;
-    --accent-hover: #7284f5;
+    --accent: #4f62e8;
+    --accent-fg: #8c9bff;
+    --accent-hover: #4455e0;
     --accent-ink: #ffffff;
     --accent-soft: #232a52;
     --accent-soft-ink: #b9c3ff;
-    --danger: #e5484d;
-    --danger-hover: #f06a6e;
+    --danger: #d92d32;
+    --danger-fg: #ff7b80;
+    --danger-hover: #c8242a;
     --danger-soft: #3a1618;
     --danger-soft-ink: #ffb4b7;
     --warn-soft: #3a2b0d;
@@ -63,7 +67,7 @@
     --ok-soft-ink: #8fdcab;
     --info-soft: #11293c;
     --info-soft-ink: #9bd0f5;
-    --prod: #e5484d;
+    --prod: #d92d32;
     --prod-ink: #ffffff;
     --code-bg: #0f131b;
     --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -82,13 +86,15 @@
   --ink: #e8ebf1;
   --muted: #aab3c2;
   --faint: #8d97a8;
-  --accent: #5b6ff0;
-  --accent-hover: #7284f5;
+  --accent: #4f62e8;
+  --accent-fg: #8c9bff;
+  --accent-hover: #4455e0;
   --accent-ink: #ffffff;
   --accent-soft: #232a52;
   --accent-soft-ink: #b9c3ff;
-  --danger: #e5484d;
-  --danger-hover: #f06a6e;
+  --danger: #d92d32;
+  --danger-fg: #ff7b80;
+  --danger-hover: #c8242a;
   --danger-soft: #3a1618;
   --danger-soft-ink: #ffb4b7;
   --warn-soft: #3a2b0d;
@@ -98,7 +104,7 @@
   --ok-soft-ink: #8fdcab;
   --info-soft: #11293c;
   --info-soft-ink: #9bd0f5;
-  --prod: #e5484d;
+  --prod: #d92d32;
   --prod-ink: #ffffff;
   --code-bg: #0f131b;
   --elev-sm: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -117,11 +123,13 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
   --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-ink: var(--accent-soft-ink);
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-danger-hover: var(--danger-hover);
   --color-danger-soft: var(--danger-soft);
   --color-danger-soft-ink: var(--danger-soft-ink);
@@ -158,7 +166,7 @@ body {
 
 /* Visible focus for every interactive element (WCAG 2.4.7). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-fg);
   outline-offset: 2px;
   border-radius: 4px;
 }

@@ -1,11 +1,16 @@
 import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cn } from "./cn";
+import { ScrollRegion } from "./scroll-region";
 
+/**
+ * The wrapper scrolls horizontally on narrow screens, so it must be reachable by keyboard (WCAG 2.1.1): it is a
+ * focusable, labelled region (label = the table's own `aria-label`) that arrow keys can scroll.
+ */
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto">
+    <ScrollRegion label={rest["aria-label"] ?? "Table"} className="overflow-x-auto">
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...rest} />
-    </div>
+    </ScrollRegion>
   );
 }
 

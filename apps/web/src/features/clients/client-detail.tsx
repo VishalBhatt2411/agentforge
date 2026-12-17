@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/features/session/context";
 import { useClient, useProjects } from "@/lib/api/queries";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { formatDate } from "@/lib/format";
 import { ClientFormDialog } from "./client-form-dialog";
 import { ConnectionsSection } from "./connections-section";
@@ -20,6 +21,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
   const { can } = useSession();
   const [edit, setEdit] = useState(false);
   const q = useClient(clientId);
+  useDocumentTitle(q.data?.name);
   const projects = useProjects({ clientId });
 
   if (q.isPending) return <PageSkeleton />;
@@ -60,7 +62,7 @@ export function ClientDetail({ clientId }: { clientId: string }) {
             <ul className="divide-y divide-line">
               {list.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <Link href={`/projects/${p.id}`} className="font-medium text-accent hover:underline">
+                  <Link href={`/projects/${p.id}`} className="font-medium text-accent-fg hover:underline">
                     {p.name}
                   </Link>
                   <StatusBadge status={p.status} />

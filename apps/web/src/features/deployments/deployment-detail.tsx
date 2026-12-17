@@ -14,6 +14,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { useConnectionLookup, useMemberLookup } from "@/features/common/lookups";
 import { useSession } from "@/features/session/context";
 import { api, run } from "@/lib/api/client";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import { isApiError } from "@/lib/api/errors";
 import { useApiMutation, useInvalidate, useTrackJob } from "@/lib/api/hooks";
 import { useConnection, useDeployment, useOrganization } from "@/lib/api/queries";
@@ -34,6 +35,7 @@ export function DeploymentDetailView({ deploymentId }: { deploymentId: string })
     return s === "deploying" || (polling && s !== "failed" && s !== "succeeded" && s !== "rejected") ? 3000 : false;
   });
   const dep = q.data;
+  useDocumentTitle(dep ? `Deployment ${dep.id.slice(0, 8)}` : undefined);
   const connection = useConnection(dep?.connection_id);
   const conns = useConnectionLookup();
   const org = useOrganization();

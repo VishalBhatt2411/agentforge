@@ -234,7 +234,7 @@ export function ProjectsView() {
                   return (
                     <TR key={p.id}>
                       <TD>
-                        <Link href={`/projects/${p.id}`} className="font-medium text-accent hover:underline">
+                        <Link href={`/projects/${p.id}`} className="font-medium text-accent-fg hover:underline">
                           {p.name}
                         </Link>
                       </TD>

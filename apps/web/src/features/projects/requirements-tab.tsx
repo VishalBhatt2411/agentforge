@@ -7,6 +7,7 @@ import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { JobProgress } from "@/components/JobProgress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -241,8 +242,8 @@ function RequirementDetail({ id, project, onOpenSpec }: { id: string; project: P
         />
         <CardBody className="space-y-3">
           <details>
-            <summary className="cursor-pointer text-[13px] font-medium text-accent">Show source text</summary>
-            <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-code p-3 font-sans text-[13px] leading-relaxed text-ink">{r.content}</pre>
+            <summary className="cursor-pointer text-[13px] font-medium text-accent-fg">Show source text</summary>
+            <ScrollRegion as="pre" label="Requirement source text" className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-code p-3 font-sans text-[13px] leading-relaxed text-ink">{r.content}</ScrollRegion>
           </details>
           {editsConflict ? (
             <Alert tone="warning" title="This analysis has human edits">

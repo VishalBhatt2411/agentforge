@@ -61,29 +61,30 @@ export function BindingSummary({ facts }: { facts: BindingFacts }) {
             <ChecksumView checksum={facts.packageChecksum} variant="block" />
           </dd>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <dt className="text-xs text-muted">Target org ID</dt>
-            <dd className="font-mono text-[13px]" data-testid="binding-org-id">
-              {facts.sfOrgId}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Environment</dt>
-            <dd className="mt-0.5">
-              <EnvironmentBadge orgType={facts.orgType} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Connection</dt>
-            <dd data-testid="binding-connection">{facts.connectionLabel}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Deployment ID</dt>
-            <dd className="font-mono text-[13px]" data-testid="binding-deployment-id">
-              {facts.deploymentId}
-            </dd>
-          </div>
+      </dl>
+      {/* A <dl> may only wrap <dt>/<dd> groups one level deep, so the grid is its own list. */}
+      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-xs text-muted">Target org ID</dt>
+          <dd className="font-mono text-[13px]" data-testid="binding-org-id">
+            {facts.sfOrgId}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Environment</dt>
+          <dd className="mt-0.5">
+            <EnvironmentBadge orgType={facts.orgType} />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Connection</dt>
+          <dd data-testid="binding-connection">{facts.connectionLabel}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Deployment ID</dt>
+          <dd className="font-mono text-[13px]" data-testid="binding-deployment-id">
+            {facts.deploymentId}
+          </dd>
         </div>
       </dl>
     </section>

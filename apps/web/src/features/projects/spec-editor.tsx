@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -58,6 +58,13 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
   );
 }
 
+/**
+ * Names the component/action a nested list belongs to ("action 2"), so repeated groups such as every action's
+ * "Inputs" list or every "Remove input 1" button are distinguishable to screen-reader users.
+ */
+const OwnerContext = createContext("");
+const withOwner = (text: string, owner: string, joiner = "of") => (owner ? `${text} ${joiner} ${owner}` : text);
+
 function StringList({
   legend,
   items,
@@ -77,11 +84,12 @@ function StringList({
   itemLabel: string;
   rows?: number;
 }) {
+  const owner = useContext(OwnerContext);
   return (
-    <fieldset className="space-y-2">
+    <fieldset aria-label={withOwner(legend, owner)} className="space-y-2">
       <legend className="text-[13px] font-medium">{legend}</legend>
       {errors[path] ? (
-        <p role="alert" className="text-xs font-medium text-danger">
+        <p role="alert" className="text-xs font-medium text-danger-fg">
           {errors[path]}
         </p>
       ) : null}
@@ -93,11 +101,11 @@ function StringList({
             </Field>
           </div>
           <div className="pt-6">
-            <RemoveButton label={`Remove ${itemLabel.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+            <RemoveButton label={withOwner(`Remove ${itemLabel.toLowerCase()} ${i + 1}`, owner)} onClick={() => onChange(items.filter((_, j) => j !== i))} />
           </div>
         </div>
       ))}
-      <Button size="sm" icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, ""])}>
+      <Button size="sm" aria-label={withOwner(addLabel, owner, "to")} icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, ""])}>
         {addLabel}
       </Button>
     </fieldset>
@@ -105,9 +113,10 @@ function StringList({
 }
 
 function InputsEditor({ legend, items, onChange, errors, path }: { legend: string; items: SpecInput[]; onChange: (v: SpecInput[]) => void; errors: Errors; path: string }) {
+  const owner = useContext(OwnerContext);
   const set = (i: number, patch: Partial<SpecInput>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
-    <fieldset className="space-y-2">
+    <fieldset aria-label={withOwner(legend, owner)} className="space-y-2">
       <legend className="text-[13px] font-medium">{legend}</legend>
       {items.map((it, i) => (
         <div key={i} className="grid gap-3 rounded-md border border-line p-3 xl:grid-cols-[1fr_9rem_2fr_auto_auto] xl:items-start">
@@ -126,11 +135,11 @@ function InputsEditor({ legend, items, onChange, errors, path }: { legend: strin
             <Checkbox label="Required" checked={it.required} onChange={(e) => set(i, { required: e.target.checked })} />
           </div>
           <div className="pt-5">
-            <RemoveButton label={`Remove ${legend.toLowerCase()} ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+            <RemoveButton label={withOwner(`Remove ${legend.toLowerCase().replace(/s$/, "")} ${i + 1}`, owner)} onClick={() => onChange(items.filter((_, j) => j !== i))} />
           </div>
         </div>
       ))}
-      <Button size="sm" icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, newInput()])}>
+      <Button size="sm" aria-label={withOwner(`Add ${legend.toLowerCase().replace(/s$/, "")}`, owner, "to")} icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, newInput()])}>
         Add {legend.toLowerCase().replace(/s$/, "")}
       </Button>
     </fieldset>
@@ -138,9 +147,10 @@ function InputsEditor({ legend, items, onChange, errors, path }: { legend: strin
 }
 
 function DataReqEditor({ items, onChange, errors, path }: { items: DataRequirement[]; onChange: (v: DataRequirement[]) => void; errors: Errors; path: string }) {
+  const owner = useContext(OwnerContext);
   const set = (i: number, patch: Partial<DataRequirement>) => onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
-    <fieldset className="space-y-2">
+    <fieldset aria-label={withOwner("Data requirements", owner)} className="space-y-2">
       <legend className="text-[13px] font-medium">Data requirements</legend>
       {items.map((d, i) => (
         <div key={i} className="grid gap-3 rounded-md border border-line p-3 xl:grid-cols-[1fr_2fr_8rem_8rem_auto] xl:items-start">
@@ -164,11 +174,11 @@ function DataReqEditor({ items, onChange, errors, path }: { items: DataRequireme
             )}
           </Field>
           <div className="pt-6">
-            <RemoveButton label={`Remove data requirement ${i + 1}`} onClick={() => onChange(items.filter((_, j) => j !== i))} />
+            <RemoveButton label={withOwner(`Remove data requirement ${i + 1}`, owner)} onClick={() => onChange(items.filter((_, j) => j !== i))} />
           </div>
         </div>
       ))}
-      <Button size="sm" icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, newDataRequirement()])}>
+      <Button size="sm" aria-label={withOwner("Add data requirement", owner, "to")} icon={<Plus aria-hidden className="h-3.5 w-3.5" />} onClick={() => onChange([...items, newDataRequirement()])}>
         Add data requirement
       </Button>
     </fieldset>
@@ -180,34 +190,36 @@ function ComponentEditor({ c, index, actionKeys, onChange, onRemove, errors }: {
   return (
     <Card>
       <CardHeader as="h4" title={`Topic / component ${index + 1}${c.label ? `: ${c.label}` : ""}`} actions={<RemoveButton label={`Remove component ${index + 1}`} onClick={onRemove} />} />
-      <CardBody className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Text label="Key" mono hint="Stable identifier, e.g. opportunity_summary" value={c.key} onChange={(v) => onChange({ ...c, key: v })} error={errors[`${p}.key`]} />
-          <Text label="Label" value={c.label} onChange={(v) => onChange({ ...c, label: v })} error={errors[`${p}.label`]} />
-        </div>
-        <Text label="Purpose" multiline value={c.purpose} onChange={(v) => onChange({ ...c, purpose: v })} error={errors[`${p}.purpose`]} />
-        <StringList legend="Instructions" itemLabel="Instruction" addLabel="Add instruction" items={c.instructions} onChange={(v) => onChange({ ...c, instructions: v })} errors={errors} path={`${p}.instructions`} />
-        <DataReqEditor items={c.data_requirements} onChange={(v) => onChange({ ...c, data_requirements: v })} errors={errors} path={`${p}.data_requirements`} />
-        <fieldset>
-          <legend className="mb-1 text-[13px] font-medium">Actions this component may use</legend>
-          {actionKeys.length === 0 ? <p className="text-[13px] text-muted">Define actions below first.</p> : null}
-          <div className="flex flex-wrap gap-x-5 gap-y-1">
-            {actionKeys.filter(Boolean).map((k) => (
-              <Checkbox
-                key={k}
-                label={<code className="font-mono text-xs">{k}</code>}
-                checked={c.actions.includes(k)}
-                onChange={(e) => onChange({ ...c, actions: e.target.checked ? [...c.actions, k] : c.actions.filter((x) => x !== k) })}
-              />
-            ))}
+      <OwnerContext.Provider value={`component ${index + 1}`}>
+        <CardBody className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Text label="Key" mono hint="Stable identifier, e.g. opportunity_summary" value={c.key} onChange={(v) => onChange({ ...c, key: v })} error={errors[`${p}.key`]} />
+            <Text label="Label" value={c.label} onChange={(v) => onChange({ ...c, label: v })} error={errors[`${p}.label`]} />
           </div>
-          {errors[`${p}.actions`] ? (
-            <p role="alert" className="mt-1 text-xs font-medium text-danger">
-              {errors[`${p}.actions`]}
-            </p>
-          ) : null}
-        </fieldset>
-      </CardBody>
+          <Text label="Purpose" multiline value={c.purpose} onChange={(v) => onChange({ ...c, purpose: v })} error={errors[`${p}.purpose`]} />
+          <StringList legend="Instructions" itemLabel="Instruction" addLabel="Add instruction" items={c.instructions} onChange={(v) => onChange({ ...c, instructions: v })} errors={errors} path={`${p}.instructions`} />
+          <DataReqEditor items={c.data_requirements} onChange={(v) => onChange({ ...c, data_requirements: v })} errors={errors} path={`${p}.data_requirements`} />
+          <fieldset>
+            <legend className="mb-1 text-[13px] font-medium">Actions this component may use</legend>
+            {actionKeys.length === 0 ? <p className="text-[13px] text-muted">Define actions below first.</p> : null}
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              {actionKeys.filter(Boolean).map((k) => (
+                <Checkbox
+                  key={k}
+                  label={<code className="font-mono text-xs">{k}</code>}
+                  checked={c.actions.includes(k)}
+                  onChange={(e) => onChange({ ...c, actions: e.target.checked ? [...c.actions, k] : c.actions.filter((x) => x !== k) })}
+                />
+              ))}
+            </div>
+            {errors[`${p}.actions`] ? (
+              <p role="alert" className="mt-1 text-xs font-medium text-danger-fg">
+                {errors[`${p}.actions`]}
+              </p>
+            ) : null}
+          </fieldset>
+        </CardBody>
+      </OwnerContext.Provider>
     </Card>
   );
 }
@@ -217,37 +229,39 @@ function ActionEditor({ a, index, onChange, onRemove, errors }: { a: SpecAction;
   return (
     <Card>
       <CardHeader as="h4" title={`Action ${index + 1}${a.label ? `: ${a.label}` : ""}`} actions={<RemoveButton label={`Remove action ${index + 1}`} onClick={onRemove} />} />
-      <CardBody className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Text label="Key" mono value={a.key} onChange={(v) => onChange({ ...a, key: v })} error={errors[`${p}.key`]} />
-          <Text label="Label" value={a.label} onChange={(v) => onChange({ ...a, label: v })} error={errors[`${p}.label`]} />
-          <Field label="Implementation" hint="Prefer standard actions or Flow; Apex only when justified.">
-            {(f) => (
-              <Select {...f} value={a.implementation} onChange={(e) => onChange({ ...a, implementation: e.target.value as SpecAction["implementation"] })}>
-                <option value="standard">standard</option>
-                <option value="flow">flow</option>
-                <option value="apex">apex</option>
-              </Select>
-            )}
-          </Field>
-        </div>
-        <Text label="Description" multiline value={a.description} onChange={(v) => onChange({ ...a, description: v })} error={errors[`${p}.description`]} />
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Checkbox label="Changes data" checked={a.mutates_data} onChange={(e) => onChange({ ...a, mutates_data: e.target.checked, ...(e.target.checked ? { requires_confirmation: true } : {}) })} />
-          <Checkbox label="Requires user confirmation" checked={a.requires_confirmation} onChange={(e) => onChange({ ...a, requires_confirmation: e.target.checked })} />
-        </div>
-        {errors[`${p}.requires_confirmation`] ? (
-          <Alert tone="danger" live>
-            {errors[`${p}.requires_confirmation`]}
-          </Alert>
-        ) : null}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Text label="Rationale" value={a.rationale ?? ""} onChange={(v) => onChange({ ...a, rationale: v || null })} error={errors[`${p}.rationale`]} />
-          <Text label="Reuse existing (Flow / invocable action API name)" mono value={a.reuse_existing ?? ""} onChange={(v) => onChange({ ...a, reuse_existing: v || null })} error={errors[`${p}.reuse_existing`]} />
-        </div>
-        <InputsEditor legend="Inputs" items={a.inputs} onChange={(v) => onChange({ ...a, inputs: v })} errors={errors} path={`${p}.inputs`} />
-        <InputsEditor legend="Outputs" items={a.outputs} onChange={(v) => onChange({ ...a, outputs: v })} errors={errors} path={`${p}.outputs`} />
-      </CardBody>
+      <OwnerContext.Provider value={`action ${index + 1}`}>
+        <CardBody className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Text label="Key" mono value={a.key} onChange={(v) => onChange({ ...a, key: v })} error={errors[`${p}.key`]} />
+            <Text label="Label" value={a.label} onChange={(v) => onChange({ ...a, label: v })} error={errors[`${p}.label`]} />
+            <Field label="Implementation" hint="Prefer standard actions or Flow; Apex only when justified.">
+              {(f) => (
+                <Select {...f} value={a.implementation} onChange={(e) => onChange({ ...a, implementation: e.target.value as SpecAction["implementation"] })}>
+                  <option value="standard">standard</option>
+                  <option value="flow">flow</option>
+                  <option value="apex">apex</option>
+                </Select>
+              )}
+            </Field>
+          </div>
+          <Text label="Description" multiline value={a.description} onChange={(v) => onChange({ ...a, description: v })} error={errors[`${p}.description`]} />
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Checkbox label="Changes data" checked={a.mutates_data} onChange={(e) => onChange({ ...a, mutates_data: e.target.checked, ...(e.target.checked ? { requires_confirmation: true } : {}) })} />
+            <Checkbox label="Requires user confirmation" checked={a.requires_confirmation} onChange={(e) => onChange({ ...a, requires_confirmation: e.target.checked })} />
+          </div>
+          {errors[`${p}.requires_confirmation`] ? (
+            <Alert tone="danger" live>
+              {errors[`${p}.requires_confirmation`]}
+            </Alert>
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Text label="Rationale" value={a.rationale ?? ""} onChange={(v) => onChange({ ...a, rationale: v || null })} error={errors[`${p}.rationale`]} />
+            <Text label="Reuse existing (Flow / invocable action API name)" mono value={a.reuse_existing ?? ""} onChange={(v) => onChange({ ...a, reuse_existing: v || null })} error={errors[`${p}.reuse_existing`]} />
+          </div>
+          <InputsEditor legend="Inputs" items={a.inputs} onChange={(v) => onChange({ ...a, inputs: v })} errors={errors} path={`${p}.inputs`} />
+          <InputsEditor legend="Outputs" items={a.outputs} onChange={(v) => onChange({ ...a, outputs: v })} errors={errors} path={`${p}.outputs`} />
+        </CardBody>
+      </OwnerContext.Provider>
     </Card>
   );
 }

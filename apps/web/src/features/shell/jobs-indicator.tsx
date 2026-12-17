@@ -17,22 +17,25 @@ export function JobsIndicator() {
 
   return (
     <RDialog.Root open={open} onOpenChange={setOpen}>
-      <RDialog.Trigger
-        className="relative inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-subtle"
-        aria-label={`Background jobs: ${active} active${failed ? `, ${failed} failed in the last 24 hours` : ""}`}
-      >
+      {/* Accessible name comes from the content (visible "Jobs" + count) so it always contains the visible label (WCAG 2.5.3). */}
+      <RDialog.Trigger className="relative inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium text-ink hover:bg-subtle">
         <ListChecks aria-hidden className="h-4 w-4" />
-        <span className="hidden sm:inline">Jobs</span>
+        <span className="max-sm:sr-only">Jobs</span>
         <span
-          aria-hidden
           className={cn(
             "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold",
             active > 0 ? "af-pulse bg-accent text-accent-ink" : "bg-subtle text-muted",
           )}
         >
           {active}
+          <span className="sr-only"> active</span>
         </span>
-        {failed > 0 ? <span aria-hidden className="h-2 w-2 rounded-full bg-danger" /> : null}
+        {failed > 0 ? (
+          <>
+            <span aria-hidden className="h-2 w-2 rounded-full bg-danger" />
+            <span className="sr-only">, {failed} failed in the last 24 hours</span>
+          </>
+        ) : null}
       </RDialog.Trigger>
       <RDialog.Portal>
         <RDialog.Overlay className="af-fade-in fixed inset-0 z-50 bg-black/40" />
@@ -52,7 +55,7 @@ export function JobsIndicator() {
             <JobsPanel />
           </div>
           <div className="border-t border-line px-5 py-3 text-[13px]">
-            <Link href="/jobs" onClick={() => setOpen(false)} className="font-medium text-accent hover:underline">
+            <Link href="/jobs" onClick={() => setOpen(false)} className="font-medium text-accent-fg hover:underline">
               Open jobs page
             </Link>
           </div>

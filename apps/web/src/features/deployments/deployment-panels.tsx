@@ -8,6 +8,7 @@ import { ChecksumView } from "@/components/ChecksumView";
 import { EnvironmentBadge } from "@/components/EnvironmentBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { cn } from "@/components/ui/cn";
@@ -126,12 +127,12 @@ export function BindingCard({
             <code className="font-mono text-xs">{d.id}</code> <CopyButton value={d.id} label="Copy deployment ID" />
           </Row>
           <Row label="Package ID">
-            <Link href={`/projects/${d.project_id}?tab=package`} className="font-mono text-xs text-accent hover:underline">
+            <Link href={`/projects/${d.project_id}?tab=package`} className="font-mono text-xs text-accent-fg hover:underline">
               {d.package_id}
             </Link>
           </Row>
           <Row label="Project">
-            <Link href={`/projects/${d.project_id}`} className="text-accent hover:underline">
+            <Link href={`/projects/${d.project_id}`} className="text-accent-fg hover:underline">
               Open project
             </Link>
           </Row>
@@ -143,7 +144,7 @@ export function BindingCard({
           </Row>
           <Row label="Connection">
             {clientId ? (
-              <Link href={`/clients/${clientId}`} className="text-accent hover:underline">
+              <Link href={`/clients/${clientId}`} className="text-accent-fg hover:underline">
                 {connectionLabel}
               </Link>
             ) : (
@@ -251,7 +252,7 @@ export function BlockersCard({ blockers, projectId }: { blockers: Blocker[]; pro
               const hint = BLOCKER_HINTS[b.code];
               return (
                 <li key={`${b.code}:${b.message}`} className="flex gap-3 rounded-md border border-danger/30 bg-danger-soft/40 p-3">
-                  <CircleX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+                  <CircleX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger-fg" />
                   <div className="min-w-0 text-[13px]">
                     <p className="font-medium text-ink">{b.message}</p>
                     <p className="mt-0.5">
@@ -261,12 +262,12 @@ export function BlockersCard({ blockers, projectId }: { blockers: Blocker[]; pro
                       <p className="mt-1 text-muted">
                         {hint.text}{" "}
                         {hint.href ? (
-                          <Link href={hint.href} className="font-medium text-accent hover:underline">
+                          <Link href={hint.href} className="font-medium text-accent-fg hover:underline">
                             {hint.label}
                           </Link>
                         ) : null}
                         {b.code === "PACKAGE_NOT_VALIDATED" || b.code === "PRODUCTION_TESTS_WRONG_ENV" || b.code === "PRODUCTION_VALIDATION_NO_JOB" ? (
-                          <Link href={`/projects/${projectId}?tab=${b.code === "PRODUCTION_TESTS_WRONG_ENV" ? "tests" : "validation"}`} className="font-medium text-accent hover:underline">
+                          <Link href={`/projects/${projectId}?tab=${b.code === "PRODUCTION_TESTS_WRONG_ENV" ? "tests" : "validation"}`} className="font-medium text-accent-fg hover:underline">
                             Go to {b.code === "PRODUCTION_TESTS_WRONG_ENV" ? "tests" : "validation"}
                           </Link>
                         ) : null}
@@ -290,7 +291,7 @@ function CheckItem({ state, title, detail }: { state: CheckState; title: string;
   const Icon = state === "pass" ? CircleCheck : state === "fail" ? CircleX : CircleAlert;
   return (
     <li className="flex gap-3 rounded-md border border-line p-3">
-      <Icon aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0", state === "pass" && "text-ok-soft-ink", state === "fail" && "text-danger", state === "unknown" && "text-warn-soft-ink")} />
+      <Icon aria-hidden className={cn("mt-0.5 h-4 w-4 shrink-0", state === "pass" && "text-ok-soft-ink", state === "fail" && "text-danger-fg", state === "unknown" && "text-warn-soft-ink")} />
       <div className="text-[13px]">
         <p className="font-medium text-ink">
           {title} <span className="sr-only">{state === "pass" ? "— satisfied" : state === "fail" ? "— not satisfied" : "— unknown"}</span>
@@ -387,7 +388,7 @@ function AttemptCard({ a }: { a: Attempt }) {
               <ul aria-label="Pre-flight violations" className="space-y-1.5">
                 {violations.map((v, i) => (
                   <li key={i} className="flex gap-2 rounded-md border border-danger/30 bg-danger-soft/40 p-2 text-[13px]">
-                    <CircleX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+                    <CircleX aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-danger-fg" />
                     <span>
                       {asString(v["message"])} <code className="ml-1 rounded bg-code px-1 font-mono text-[11px] text-muted">{asString(v["code"])}</code>
                     </span>
@@ -419,8 +420,8 @@ function AttemptCard({ a }: { a: Attempt }) {
             ) : null}
             {asString(result["tail"]) ? (
               <details className="mt-2">
-                <summary className="cursor-pointer font-medium text-accent">CLI output (tail)</summary>
-                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{asString(result["tail"])}</pre>
+                <summary className="cursor-pointer font-medium text-accent-fg">CLI output (tail)</summary>
+                <ScrollRegion as="pre" label="CLI output" className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-md bg-code p-3 font-mono text-xs">{asString(result["tail"])}</ScrollRegion>
               </details>
             ) : null}
           </div>
@@ -453,7 +454,7 @@ function AttemptCard({ a }: { a: Attempt }) {
                   <TD>
                     <StatusBadge status={c.status} />
                   </TD>
-                  <TD className="text-[13px] text-danger">{c.problem ?? ""}</TD>
+                  <TD className="text-[13px] text-danger-fg">{c.problem ?? ""}</TD>
                 </TR>
               ))}
             </tbody>

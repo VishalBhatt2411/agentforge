@@ -70,7 +70,7 @@ export function ClientFormDialog({ client, open, onOpenChange, onSaved }: { clie
     >
       <form id="client-form" onSubmit={submit} noValidate className="space-y-4">
         <Field label="Client name" required error={errors["name"]}>
-          {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} autoFocus />}
+          {(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />}
         </Field>
         <Field label="Notes" hint="Optional. Internal notes about the engagement." error={errors["notes"]}>
           {(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} />}

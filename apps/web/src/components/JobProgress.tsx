@@ -80,12 +80,12 @@ export function JobProgress({
         <ol className="mt-2 space-y-1 border-l-2 border-line pl-3">
           {latest.map((e) => (
             <li key={e.id} className="text-[13px] text-muted">
-              <span className={cn(e.level === "error" && "text-danger", e.level === "warning" && "text-warn-soft-ink")}>{e.message}</span>
+              <span className={cn(e.level === "error" && "text-danger-fg", e.level === "warning" && "text-warn-soft-ink")}>{e.message}</span>
             </li>
           ))}
         </ol>
       ) : null}
-      {j.status === "failed" && err ? <p className="mt-2 text-[13px] font-medium text-danger">{err}</p> : null}
+      {j.status === "failed" && err ? <p className="mt-2 text-[13px] font-medium text-danger-fg">{err}</p> : null}
     </div>
   );
 }

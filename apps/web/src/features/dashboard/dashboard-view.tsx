@@ -24,7 +24,7 @@ function Kpi({ label, value, icon, href, tone }: { label: string; value: number;
         <span className="text-[13px] font-medium">{label}</span>
         <span aria-hidden>{icon}</span>
       </div>
-      <p className={`mt-2 text-3xl font-semibold tabular-nums ${tone === "danger" && value > 0 ? "text-danger" : tone === "warn" && value > 0 ? "text-warn-soft-ink" : "text-ink"}`}>{value}</p>
+      <p className={`mt-2 text-3xl font-semibold tabular-nums ${tone === "danger" && value > 0 ? "text-danger-fg" : tone === "warn" && value > 0 ? "text-warn-soft-ink" : "text-ink"}`}>{value}</p>
     </Card>
   );
   return href ? (

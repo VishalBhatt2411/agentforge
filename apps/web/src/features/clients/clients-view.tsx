@@ -71,7 +71,7 @@ export function ClientsView() {
                 {clients.map((c) => (
                   <TR key={c.id}>
                     <TD>
-                      <Link href={`/clients/${c.id}`} className="font-medium text-accent hover:underline">
+                      <Link href={`/clients/${c.id}`} className="font-medium text-accent-fg hover:underline">
                         {c.name}
                       </Link>
                     </TD>

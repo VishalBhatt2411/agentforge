@@ -14,6 +14,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useClientLookup, useConnectionLookup } from "@/features/common/lookups";
 import { useConnection, usePackages, useProject, useSpecs } from "@/lib/api/queries";
+import { useDocumentTitle } from "@/lib/use-document-title";
 import type { Package, SpecSummary } from "@/lib/api/types";
 import { humanize } from "@/lib/format";
 import { useSession } from "@/features/session/context";
@@ -96,6 +97,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
   const params = useSearchParams();
   const { can } = useSession();
   const project = useProject(projectId);
+  useDocumentTitle(project.data?.name);
   const specs = useSpecs(projectId);
   const packages = usePackages(projectId);
   const connection = useConnection(project.data?.connection_id);
@@ -136,7 +138,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
         }
         actions={
           <p className="text-[13px] text-muted">
-            <Link href={`/clients/${p.client_id}`} className="font-medium text-accent hover:underline">
+            <Link href={`/clients/${p.client_id}`} className="font-medium text-accent-fg hover:underline">
               {clientName(p.client_id)}
             </Link>{" "}
             · {conns.label(p.connection_id)} · API {p.target_api_version}

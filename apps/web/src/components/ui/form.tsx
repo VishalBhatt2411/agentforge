@@ -33,7 +33,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
     <div className={cn("space-y-1.5", className)}>
       <label htmlFor={id} className="block text-[13px] font-medium text-ink">
         {label}
-        {required ? <span aria-hidden className="ml-0.5 text-danger">*</span> : null}
+        {required ? <span aria-hidden className="ml-0.5 text-danger-fg">*</span> : null}
       </label>
       {children(props)}
       {hint ? (
@@ -42,7 +42,7 @@ export function Field({ label, hint, error, required, className, children }: Fie
         </p>
       ) : null}
       {error ? (
-        <p id={errId} role="alert" className="text-xs font-medium text-danger">
+        <p id={errId} role="alert" className="text-xs font-medium text-danger-fg">
           {error}
         </p>
       ) : null}

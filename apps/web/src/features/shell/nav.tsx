@@ -55,8 +55,9 @@ export function Nav({ onNavigate }: { onNavigate?: () => void }) {
             <Icon aria-hidden className="h-4 w-4 shrink-0" />
             <span className="flex-1">{item.label}</span>
             {item.badge === "approvals" && pending > 0 ? (
-              <span className="rounded-full bg-warn-soft px-2 text-xs font-semibold text-warn-soft-ink" aria-label={`${pending} awaiting your approval`}>
+              <span className="rounded-full bg-warn-soft px-2 text-xs font-semibold text-warn-soft-ink">
                 {pending}
+                <span className="sr-only"> awaiting your approval</span>
               </span>
             ) : null}
           </Link>

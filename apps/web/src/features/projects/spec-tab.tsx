@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -256,7 +257,7 @@ function SpecDetail({ spec, project, all, onOpenPackage }: { spec: Spec; project
       ) : (
         <Alert tone="danger" title="This spec has an unrecognised shape">
           {parsed.ok ? null : parsed.error}
-          <pre className="mt-2 max-h-80 overflow-auto rounded bg-code p-2 font-mono text-xs text-ink">{JSON.stringify(spec.spec, null, 2)}</pre>
+          <ScrollRegion as="pre" label="Raw spec JSON" className="mt-2 max-h-80 overflow-auto rounded bg-code p-2 font-mono text-xs text-ink">{JSON.stringify(spec.spec, null, 2)}</ScrollRegion>
         </Alert>
       )}
 
@@ -310,7 +311,7 @@ export function SpecTab({ project, specs, loading, onOpenPackage }: { project: P
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,16rem)_1fr]">
       <Card className="h-fit">
-        <CardHeader as="h3" title="Revisions" />
+        <CardHeader title="Revisions" />
         <ul>
           {sorted.map((s) => (
             <li key={s.id} className="border-b border-line last:border-0">
@@ -325,7 +326,7 @@ export function SpecTab({ project, specs, loading, onOpenPackage }: { project: P
                   <StatusBadge status={s.status} />
                 </span>
                 <span className="mt-1 flex gap-2 text-xs text-faint">
-                  {s.error_count > 0 ? <span className="font-medium text-danger">{s.error_count} errors</span> : <span>0 errors</span>}
+                  {s.error_count > 0 ? <span className="font-medium text-danger-fg">{s.error_count} errors</span> : <span>0 errors</span>}
                   <span>{s.warning_count} warnings</span>
                 </span>
               </button>

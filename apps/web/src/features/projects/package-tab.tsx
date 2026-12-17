@@ -10,6 +10,7 @@ import { ChecksumView } from "@/components/ChecksumView";
 import { JobProgress } from "@/components/JobProgress";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, Facts } from "@/components/ui/card";
@@ -231,16 +232,16 @@ function PackageDetail({ pkg }: { pkg: Package }) {
       <Card>
         <CardHeader as="h3" title="Files" description="Rendered deterministically from versioned templates; the LLM never writes metadata." />
         <div className="grid min-h-64 gap-0 md:grid-cols-[minmax(0,18rem)_1fr]">
-          <div className="max-h-[32rem] overflow-auto border-b border-line p-2 md:border-b-0 md:border-r">
+          <ScrollRegion label="Package file tree" className="max-h-[32rem] overflow-auto border-b border-line p-2 md:border-b-0 md:border-r">
             <TreeView node={tree} selected={selected} onSelect={setSelected} />
-          </div>
+          </ScrollRegion>
           <div className="min-w-0 p-4">{selected ? <FileViewer key={selected} pkg={pkg} path={selected} /> : <p className="text-sm text-muted">Select a file.</p>}</div>
         </div>
       </Card>
 
       <Card>
         <CardHeader as="h3" title="Manifest" />
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Package manifest" className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <caption className="sr-only">Package manifest</caption>
             <thead className="border-b border-line bg-subtle/60 text-xs uppercase tracking-wide text-muted">
@@ -262,7 +263,7 @@ function PackageDetail({ pkg }: { pkg: Package }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Card>
     </div>
   );
@@ -326,7 +327,7 @@ export function PackageTab({ project, currentSpec, packages, loading }: { projec
           ) : null}
           {(runs.data ?? []).some((r) => r.status === "failed") ? (
             <details className="text-[13px]">
-              <summary className="cursor-pointer font-medium text-danger">Recent failed generation runs</summary>
+              <summary className="cursor-pointer font-medium text-danger-fg">Recent failed generation runs</summary>
               <ul className="mt-2 space-y-1">
                 {(runs.data ?? []).filter((r) => r.status === "failed").slice(0, 3).map((r) => (
                   <li key={r.id} className="rounded border border-line p-2">

@@ -62,7 +62,7 @@ checksum, blockers and production-safeguard checklists, approve/reject/revoke/ex
 typed org-name confirmation for production), approvals inbox, deployments list, jobs, audit log, settings (members, invitations,
 tenant policy with typed confirmation, role matrix).
 - **Verified:** `eslint --max-warnings=0`, `tsc --noEmit`, 136 Vitest tests (incl. role-matrix parity with `domain/permissions.py`), `next build` — re-run independently by the lead. The API was also smoke-tested live (health, `/auth/me`, `/dashboard`) against the seeded dev database with a dev token.
-- **Not verified:** only the main golden path was driven in a browser (see "Browser UI pass"); OIDC login/callback (unit-tested helpers only; needs a real IdP); accessibility not tool-audited.
+- **Not verified:** only the main golden path was driven in a browser (see "Browser UI pass"); OIDC login/callback (unit-tested helpers only; needs a real IdP); accessibility: see "Accessibility pass" below.
 - **Known gaps:** no list-jobs endpoint (Jobs page tracks jobs started from this browser + lookup by id); CSP still allows `'unsafe-inline'` scripts in production (nonce CSP is a follow-up); `npm audit` shows 2 findings in Next's bundled PostCSS (fix needs next@16); `npm ci` replaces the `node_modules` junction with a real folder inside OneDrive — re-link it (see `apps/web/README.md`).
 
 ## Security review (independent read-only review, 2026-12-16)
@@ -98,9 +98,26 @@ submit → Admin approval dialog (full binding restated) → execute → worker 
 | 4 | An approved spec still showed "Not approvable yet"; long finding paths overflowed the page | Badge reflects status; `break-all` |
 **Environment finding (fixed):** on Windows a deep `STORAGE_LOCAL_ROOT` pushed package paths over MAX_PATH (260) and generation crash-looped with `WinError 206`. The local store now routes all file I/O through `io_path()` (extended-length `\\?\` form on Windows, no-op elsewhere), so storage works at any depth without the OS long-path setting; regression test `tests/unit/test_local_storage.py` (fails without the fix). Not covered: the Salesforce CLI's own per-job workspace under the temp dir.
 **Method caveats (not product behaviour):** the Salesforce org was a **clearly labelled fake connection row** inserted into the local dev DB, and the passing CLI validation evidence that let a deployment be requested was **fabricated in that dev DB** purely to view the approval screens (the product correctly refused the request without it: `TEMPLATES_UNVERIFIED`). No Salesforce contact was possible or made. The OIDC login path, real OAuth, discovery, real CLI validation/deploy and test runs were **not** exercised.
-**Not yet exercised in the UI:** tests tab, production flows (typed org-name confirmation), reject/revoke dialogs, members/invitations, tenant policy toggle, mobile layout, keyboard-only/screen-reader pass.
+**Not yet exercised in the UI:** tests tab, production flows (typed org-name confirmation), reject/revoke dialogs, members/invitations, tenant policy toggle, mobile layout (keyboard pass: see "Accessibility pass").
 UX polish (done after the pass, verified in the browser): finished jobs now refresh the project record so the header status and "Next:" hint never go stale; the landing tab is chosen once (a status change no longer yanks the user to another tab); the "Next:" hint names the role that can act when the viewer cannot (e.g. an Owner sees "Next, for an Architect…"); Package empty state matches the spec state; stepper and dense spec-editor rows stack at narrow widths; tab strip no longer shows a stray scrollbar; friendly hints for `UPSTREAM_UNAVAILABLE` / `SERVER_ERROR`.
 Operational note: the "server error" seen in the browser after the pass was not a product bug — stopping the dev task left an orphaned `next` server process whose workers had died, so it answered HTTP 500 (HTML). With a healthy web server and the API down the UI shows "The AgentForge API is unreachable" (502). When stopping the dev server, kill the whole process tree.
+
+## Accessibility pass (2026-12-17)
+Method: full `jsx-a11y` recommended lint rules; **axe-core** (WCAG 2.0/2.1/2.2 A+AA + best-practice) run in the browser in **light and dark** on dashboard, clients (+detail, connect dialog), projects, all six project tabs, deployments (+detail, revoke dialog), approvals, audit, jobs, settings (all tabs), mobile-nav and jobs drawers; real key presses for skip link, tab order, menus (Enter/Space/Arrows/Esc), dialogs (focus in, trap, Esc, focus return), tabs (Arrow/End), form validation.
+| Found | Fix |
+|---|---|
+| Dark accent/danger text and white-on-accent buttons below 4.5:1; `--faint` 4.36:1 on subtle | Split fill vs text tokens (`--accent-fg`, `--danger-fg`), darker dark-mode fills, `--faint` darkened; production banner fill fixed |
+| Controlled dialogs lost focus on close (landed on `<body>`) and opened on the close button | `Dialog` remembers the opener and restores focus (falls back to `<main>`); initial focus = first field, else Cancel/first footer button |
+| Visible label not in accessible name (Jobs button, account menu); `aria-label` on plain spans (role chip, nav badge) | Content-based names with `sr-only` text |
+| Horizontally/vertically scrolling tables, code and logs unreachable by keyboard | `ScrollRegion` (focusable, labelled region) used by `Table` and every scrollable `pre` |
+| Invalid nested `<dl>` in the approval/binding summary dialog | Split into two valid lists |
+| Heading levels skipped (empty states, spec revisions, policy cards) | `EmptyState` defaults to h2; headings corrected |
+| Menu highlight was a faint background only | 2px ring on highlighted menu items |
+| Toasts (incl. error with request id) vanished after a fixed time | Auto-dismiss pauses on hover/focus |
+| Repeated "Inputs / Remove input 1 / Add input" in spec editor indistinguishable | Group + button names carry "of action N / component N" |
+| Generic tab titles; some `<main>` not focus targets for the skip link; no sign-in progress announcement | `useDocumentTitle` on project/client/deployment; `tabIndex=-1` on every `main`; sr-only "Signing in…" |
+Guard rails added: `jsx-a11y` recommended rules in `eslint.config.mjs`; `src/test/a11y.ts` (axe in Vitest) + 16 new tests (dialog focus/trap/restore, scroll regions, toast timing, DecisionDialog and SpecEditor axe + naming; the DecisionDialog axe test fails on the old markup).
+**Not done / not verified:** no real screen reader (NVDA/JAWS/VoiceOver) was run — checks are axe + the accessibility tree + keyboard behaviour; colour contrast was only measured on rendered states (e.g. the production banner appears only when production deploys are enabled); Windows forced-colors mode, 200%/400% zoom reflow and touch target sizes were not tested; disabled switches (non-Owner policy view) are not focusable (state is shown by an adjacent badge).
 
 ## Verified vs unverified
 | Item | State |

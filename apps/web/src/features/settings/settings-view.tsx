@@ -8,6 +8,7 @@ import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, Facts } from "@/components/ui/card";
@@ -315,9 +316,9 @@ function PolicyTab() {
       <Card className={policy.production_deployments_enabled ? "border-danger/50" : undefined}>
         <CardBody className="flex items-start justify-between gap-4">
           <div>
-            <h3 id="pol-prod" className="text-[15px] font-semibold">
+            <h2 id="pol-prod" className="text-[15px] font-semibold">
               Production deployments
-            </h3>
+            </h2>
             <p className="mt-1 max-w-2xl text-[13px] text-muted">
               When on, approved and validated packages may be deployed to production orgs whose connection is also deploy-enabled. Production deployments still require a fresh check-only validation, tests passing in a
               non-production org, and approval by a different person. Turning it off blocks all production deployments immediately. Changes are audited.
@@ -333,9 +334,9 @@ function PolicyTab() {
       <Card>
         <CardBody className="flex items-start justify-between gap-4">
           <div>
-            <h3 id="pol-self" className="text-[15px] font-semibold">
+            <h2 id="pol-self" className="text-[15px] font-semibold">
               Allow self-approval (non-production)
-            </h3>
+            </h2>
             <p className="mt-1 max-w-2xl text-[13px] text-muted">
               When on, a requester with approval rights may approve their own Sandbox / Developer Edition deployment. Self-approval is <strong>always denied for production</strong>, regardless of this setting. Off by default
               (four-eyes principle).
@@ -350,7 +351,7 @@ function PolicyTab() {
 
       <Card>
         <CardBody className="space-y-3">
-          <h3 className="text-[15px] font-semibold">Validation freshness window</h3>
+          <h2 className="text-[15px] font-semibold">Validation freshness window</h2>
           <p className="max-w-2xl text-[13px] text-muted">How recent a successful check-only validation of the exact package must be for a production deployment. Older validations no longer count and must be re-run.</p>
           <div className="flex flex-wrap items-start gap-3">
             <Field label="Hours" error={hoursError} className="w-40">
@@ -418,7 +419,7 @@ function RolesTab() {
   return (
     <Card>
       <CardHeader title="Role & permission matrix" description="Reference only. The API enforces every permission on every request; the interface merely hides what you cannot do." />
-      <div className="overflow-x-auto">
+      <ScrollRegion label="Permissions granted to each role" className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <caption className="sr-only">Permissions granted to each role</caption>
           <thead className="border-b border-line bg-subtle/60">
@@ -430,7 +431,7 @@ function RolesTab() {
                 <th key={r} scope="col" className="px-3 py-2.5 text-center text-xs font-semibold uppercase tracking-wide text-muted">
                   {r}
                   {r === role ? <span className="sr-only"> (your role)</span> : null}
-                  {r === role ? <span aria-hidden className="ml-1 text-accent">●</span> : null}
+                  {r === role ? <span aria-hidden className="ml-1 text-accent-fg">●</span> : null}
                 </th>
               ))}
             </tr>
@@ -460,7 +461,7 @@ function RolesTab() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <CardBody>
         <ul className="grid gap-2 text-[13px] sm:grid-cols-2">
           {ROLES.map((r) => (

@@ -52,7 +52,7 @@ export function ThemeMenu() {
           >
             <Icon aria-hidden className="h-4 w-4" />
             <span className="flex-1">{label}</span>
-            {theme === value ? <Check aria-hidden className="h-4 w-4 text-accent" /> : null}
+            {theme === value ? <Check aria-hidden className="h-4 w-4 text-accent-fg" /> : null}
           </MenuItem>
         ))}
       </MenuContent>

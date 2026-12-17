@@ -34,7 +34,7 @@ export function OrgSwitcher() {
               <span className="block truncate font-medium">{m.organization_name}</span>
               <span className="block text-xs text-muted">{m.role}</span>
             </span>
-            {m.organization_id === orgId ? <Check aria-hidden className="h-4 w-4 text-accent" /> : null}
+            {m.organization_id === orgId ? <Check aria-hidden className="h-4 w-4 text-accent-fg" /> : null}
           </MenuItem>
         ))}
       </MenuContent>

@@ -90,6 +90,7 @@ export default function CodeViewer({ path, content }: { path: string; content: s
             <div key={i}>{i + 1}</div>
           ))}
         </div>
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable code must be keyboard focusable (WCAG 2.1.1) */}
         <pre tabIndex={0} aria-label={`Contents of ${path}`} className="min-w-0 flex-1 px-4 py-3 text-ink">
           <code>{nodes}</code>
         </pre>

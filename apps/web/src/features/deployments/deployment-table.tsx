@@ -40,7 +40,7 @@ export function DeploymentTable({ rows, caption, showRequester = false }: { rows
         {rows.map((d) => (
           <TR key={d.id}>
             <TD>
-              <Link href={`/deployments/${d.id}`} className="font-medium text-accent hover:underline">
+              <Link href={`/deployments/${d.id}`} className="font-medium text-accent-fg hover:underline">
                 {d.id.slice(0, 8)}
               </Link>
             </TD>

@@ -8,6 +8,7 @@ import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { StatusBadge } from "@/components/StatusBadge";
 import { jobErrorText } from "@/components/JobProgress";
 import { Button } from "@/components/ui/button";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -70,9 +71,9 @@ function JobRow({ tracked }: { tracked: TrackedJob }) {
               </div>
             </dl>
           ) : null}
-          {j?.status === "failed" ? <p className="text-[13px] font-medium text-danger">{jobErrorText(j)}</p> : null}
+          {j?.status === "failed" ? <p className="text-[13px] font-medium text-danger-fg">{jobErrorText(j)}</p> : null}
           {result && Object.keys(result).length > 0 ? (
-            <pre className="max-h-40 overflow-auto rounded bg-code p-2 font-mono text-[11px] text-ink">{JSON.stringify(result, null, 2)}</pre>
+            <ScrollRegion as="pre" label="Job result" className="max-h-40 overflow-auto rounded bg-code p-2 font-mono text-[11px] text-ink">{JSON.stringify(result, null, 2)}</ScrollRegion>
           ) : null}
           <div>
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-faint">Events</p>
@@ -85,7 +86,7 @@ function JobRow({ tracked }: { tracked: TrackedJob }) {
                 {(events.data ?? []).map((e) => (
                   <li key={e.id} className="text-[13px]">
                     <span className="mr-2 text-xs text-faint">{formatDateTime(e.created_at)}</span>
-                    <span className={cn("text-ink", e.level === "error" && "text-danger", e.level === "warning" && "text-warn-soft-ink")}>{e.message}</span>
+                    <span className={cn("text-ink", e.level === "error" && "text-danger-fg", e.level === "warning" && "text-warn-soft-ink")}>{e.message}</span>
                   </li>
                 ))}
               </ol>
@@ -93,7 +94,7 @@ function JobRow({ tracked }: { tracked: TrackedJob }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {tracked.href ? (
-              <Link href={tracked.href} className="text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+              <Link href={tracked.href} className="text-[13px] font-medium text-accent-fg underline-offset-2 hover:underline">
                 Open related item
               </Link>
             ) : null}
@@ -142,7 +143,7 @@ export function JobsPanel({ withLookup = false }: { withLookup?: boolean }) {
           <div className="min-w-64 flex-1">
             <Input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="Job ID (UUID)" aria-label="Job ID" aria-invalid={lookupError ? true : undefined} />
             {lookupError ? (
-              <p role="alert" className="mt-1 text-xs font-medium text-danger">
+              <p role="alert" className="mt-1 text-xs font-medium text-danger-fg">
                 {lookupError}
               </p>
             ) : null}
@@ -152,6 +153,7 @@ export function JobsPanel({ withLookup = false }: { withLookup?: boolean }) {
       ) : null}
       {tracked.length === 0 ? (
         <EmptyState
+          as={withLookup ? "h2" : "h3"}
           title="No jobs started from this browser"
           description="Discovery, analysis, generation, validation, test and deployment jobs you start appear here with live progress."
         />

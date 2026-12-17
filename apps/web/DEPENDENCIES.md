@@ -26,6 +26,8 @@ All versions are pinned exactly (`--save-exact`) and locked in `package-lock.jso
 | `openapi-typescript` | Generates `src/lib/api/schema.d.ts` from `openapi.json` (`npm run gen:api`). |
 | `tailwindcss`, `@tailwindcss/postcss`, `postcss` | Utility CSS (v4) with design tokens as CSS variables. |
 | `eslint`, `eslint-config-next`, `@eslint/eslintrc`, `typescript-eslint` | Lint (no warnings allowed); bans `any` and `dangerouslySetInnerHTML`. |
+| `eslint-plugin-jsx-a11y` | Full recommended accessibility lint rules (was already a transitive dependency of `eslint-config-next`; pinned because `eslint.config.mjs` imports it). |
+| `axe-core` | Automated WCAG checks in component tests (`src/test/a11y.ts`); also loaded manually for browser audits. Already in the tree via jsx-a11y; pinned. |
 | `vitest`, `@vitejs/plugin-react`, `jsdom` | Unit/component test runner and DOM. |
 | `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event` | Accessible-query component tests that interact like a user. |
 

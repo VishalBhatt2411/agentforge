@@ -6,6 +6,7 @@ import { ApiErrorPanel } from "@/components/ApiErrorPanel";
 import { PageHeader } from "@/components/PageHeader";
 import { RequestIdChip } from "@/components/RequestIdChip";
 import { Alert } from "@/components/ui/alert";
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -26,9 +27,9 @@ function PayloadViewer({ event }: { event: AuditEvent }) {
         <p className="text-[13px] text-muted">No payload.</p>
       ) : (
         // Values are shown exactly as stored; the server redacts secrets and redacted values remain redacted here.
-        <pre aria-label="Event payload" className="max-h-72 overflow-auto rounded-md bg-code p-3 font-mono text-xs">
+        <ScrollRegion as="pre" label="Event payload" className="max-h-72 overflow-auto rounded-md bg-code p-3 font-mono text-xs">
           {JSON.stringify(event.payload, null, 2)}
-        </pre>
+        </ScrollRegion>
       )}
       <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
         <span>
